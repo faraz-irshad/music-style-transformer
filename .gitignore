@@ -85,3 +85,6 @@ results/*.pkl
 
 # Token cache
 */token_cache/
+
+# Local inference environment
+.venv-inference/

@@ -64,15 +64,18 @@ def save_melody_midi(melody_notes: list[tuple[float, float, int]], path: str) ->
 # Base model loader with LoRA contamination guard
 # ---------------------------------------------------------------------------
 
-def load_clean_base(model_name: str, device: str):
+def load_clean_base(model_name: str, device: str, torch_dtype=None):
     """Load a fresh base model with no LoRA modules."""
     import traceback
     import torch
 
+    if torch_dtype is None:
+        torch_dtype = torch.float16
+
     try:
         from transformers import AutoModelForCausalLM
         m = AutoModelForCausalLM.from_pretrained(
-            model_name, torch_dtype=torch.float16
+            model_name, torch_dtype=torch_dtype
         ).to(device)
     except Exception:
         auto_error = traceback.format_exc()
@@ -80,7 +83,7 @@ def load_clean_base(model_name: str, device: str):
         from transformers import GPT2LMHeadModel
         try:
             m = GPT2LMHeadModel.from_pretrained(
-                model_name, torch_dtype=torch.float16
+                model_name, torch_dtype=torch_dtype
             ).to(device)
         except Exception as fallback_error:
             raise RuntimeError(

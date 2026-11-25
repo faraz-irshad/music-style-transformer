@@ -91,6 +91,29 @@ python train_lora.py --config config.yaml --style romantic
 python generate.py --config config.yaml
 ```
 
+### Single-melody local inference (CPU)
+The local command uses one explicitly selected adapter directory, runs the
+existing constrained sampler and melody-preservation checks, and writes MIDI
+without attempting optional WAV rendering. It refuses to overwrite an output.
+Run from the repository root with the inference environment; clearing inherited
+Python path settings avoids importing packages from another environment:
+
+```bash
+printf '[[0, 0.25, 60], [0.25, 0.5, 62], [0.5, 0.75, 64], [0.75, 1, 65]]\n' \
+  > /tmp/local-melody.json
+env -u PYTHONPATH -u PYTHONHOME .venv-inference/bin/python \
+  -m model.generation.local_inference \
+  --melody /tmp/local-melody.json \
+  --adapter artifacts/adapter_baroque/final \
+  --output results/local_baroque.mid
+```
+
+JSON input is a non-empty list of `[start_seconds, end_seconds, midi_pitch]`
+triples. Use `artifacts/adapter_romantic/final` to select the Romantic adapter.
+The base model name comes from `model.name` in `config.yaml`; local CPU loading
+uses float32. The base model must already be cached or be downloadable when
+running this command.
+
 ### Evaluation
 ```bash
 python evaluate.py --config config.yaml
