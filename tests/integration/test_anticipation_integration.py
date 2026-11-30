@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from model.training.sequence import (
+from accompaniment.research.training.sequence import (
     SequenceSettings,
     interleave_anticipated_controls,
     pad_event_groups,
@@ -136,7 +136,7 @@ def test_real_synthetic_midi_token_round_trip_with_tick_tolerance(real_stack):
     import pretty_midi
     from anticipation.convert import midi_to_events
     from model.amt_utils import events_to_pretty_midi, write_notes_to_midi
-    from model.data.skyline import Note
+    from accompaniment.research.data.skyline import Note
 
     source = [
         Note(0.137, 0.493, 60),

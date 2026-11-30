@@ -1,4 +1,4 @@
-from model.data.filter_maestro import cut_windows
+from accompaniment.research.data.filter_maestro import cut_windows
 
 
 def _row(duration: float):

@@ -18,7 +18,7 @@ import pandas as pd
 import pretty_midi
 
 from accompaniment.domain.note import Note
-from model.data.skyline import skyline, notes_to_pretty_midi
+from accompaniment.research.data.skyline import skyline, notes_to_pretty_midi
 
 
 HAND_WRITTEN: dict[str, list[tuple[float, float, int]]] = {

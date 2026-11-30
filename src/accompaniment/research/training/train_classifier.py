@@ -25,7 +25,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 
 from accompaniment.domain.note import Note
-from model.data.features import extract_all, split_skyline
+from accompaniment.research.data.features import extract_all, split_skyline
 
 
 # ---------------------------------------------------------------------------

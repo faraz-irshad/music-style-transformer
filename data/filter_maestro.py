@@ -1,8 +1,8 @@
-"""Compatibility entry point for model.data.filter_maestro."""
+"""Compatibility entry point for accompaniment.research.data.filter_maestro."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from model.data.filter_maestro import main
+from accompaniment.research.data.filter_maestro import main
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()

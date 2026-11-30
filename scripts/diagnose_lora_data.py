@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from model.training.sequence import CACHE_SCHEMA, SEQUENCE_POLICY, UnconsumedControlsError
-from model.training.train_lora import (
+from accompaniment.research.training.sequence import CACHE_SCHEMA, SEQUENCE_POLICY, UnconsumedControlsError
+from accompaniment.research.training.train_lora import (
     _cache_path,
     _load_performance_notes,
     _sequence_settings,

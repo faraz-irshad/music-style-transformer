@@ -1,1 +1,1 @@
-"""Compatibility package for model.data."""
+"""Compatibility package for accompaniment.research.data."""

@@ -35,7 +35,7 @@ def notes_from_pretty_midi(pm, exclude_drums: bool = True) -> list[Note]:
 
 def split_skyline(notes: list[Note]) -> tuple[list[Note], list[Note]]:
     """Return skyline melody notes and the remaining accompaniment notes."""
-    from model.data.skyline import skyline
+    from accompaniment.research.data.skyline import skyline
 
     skyline_notes = skyline([
         Note(note.start, note.end, note.pitch, note.velocity) for note in notes

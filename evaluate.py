@@ -1,5 +1,5 @@
 """Compatibility controller entry point for evaluation."""
-from model.evaluation.evaluate import main
+from accompaniment.research.evaluation.evaluate import main
 
 if __name__ == "__main__":
     import argparse

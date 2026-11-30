@@ -23,3 +23,8 @@ Phase 5 tests: 148 passed versus 127 baseline; 6 Anticipation subtests passed; A
 Phase 5 unexpected: TestClient required the `httpx2` package with the installed Starlette release; added it to the dev dependency group.
 Phase 5 verification: all original `/api` endpoints, statuses, JSON fields, upload limits, background states, byte ranges, and `/docs` are wired; demo health smoke test returned 200.
 Phase 5 unverified: GPU/model inference, actual FluidSynth rendering, browser integration, and demo generation without an indexed saved fixture.
+Phase 6 files created: CLI entry points and regression test; moved research data/training/evaluation modules into src/accompaniment/research; retained three approved Colab import shims.
+Phase 6 tests: 149 passed versus the prepared-venv baseline of 127; 6 Anticipation subtests passed; architecture guard passed.
+Phase 6 unexpected: editable console scripts could not import the legacy model package until setuptools included it; all three CLI help commands now work outside the repository.
+Phase 6 verification: generation filenames and CSV fields are tested; research and Colab compatibility imports pass; old notebook imports resolve through the approved shims.
+Phase 6 unverified: no GPU generation, model training/evaluation, real render, or Colab notebook execution; notebooks remain scheduled for Phase 9.

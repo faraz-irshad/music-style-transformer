@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from model.data.features import extract_all
+from accompaniment.research.data.features import extract_all
 from model.layer_a.generate import TWINKLE_MELODY, generate_accompaniment, notes_to_midi
 
 

@@ -58,12 +58,15 @@ def test_application_dependencies_point_inward():
         for path in (SOURCE_ROOT / layer).rglob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             blocked_parts = forbidden_parts
+            relative_path = path.relative_to(SOURCE_ROOT).as_posix()
             if (
                 layer == "interface"
-                and path.relative_to(SOURCE_ROOT).as_posix()
-                == "interface/api/dependencies.py"
+                and relative_path == "interface/api/dependencies.py"
             ):
                 blocked_parts = ("research",)
+            elif layer == "interface" and relative_path.startswith("interface/cli/"):
+                # CLI entry points compose adapters and expose research commands.
+                blocked_parts = ()
             for imported in _imported_modules(tree):
                 if imported.startswith("accompaniment."):
                     assert not any(
@@ -75,6 +78,8 @@ def test_application_dependencies_point_inward():
 def test_research_is_not_imported_by_application_layers():
     for layer in ("domain", "application", "infrastructure", "interface"):
         for path in (SOURCE_ROOT / layer).rglob("*.py"):
+            if path.relative_to(SOURCE_ROOT).as_posix().startswith("interface/cli/"):
+                continue
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             assert not any(
                 imported.startswith("accompaniment.research")

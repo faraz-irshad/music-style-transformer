@@ -34,5 +34,10 @@ accompaniment-generate = "accompaniment.interface.cli.generate:main"
 accompaniment-train = "accompaniment.interface.cli.train:main"
 accompaniment-evaluate = "accompaniment.interface.cli.evaluate:main"
 
+[tool.setuptools.package-dir]
+"" = "src"
+model = "model"
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["accompaniment*", "model*"]

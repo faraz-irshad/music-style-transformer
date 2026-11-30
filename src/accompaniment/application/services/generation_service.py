@@ -42,10 +42,14 @@ class GenerationService:
         midi_data = self.midi_codec.encode(Melody(generated_notes))
         audio_data: bytes | None = None
         audio_error: str | None = None
+        render_backend = ""
+        soundfont = ""
         if on_stage is not None:
             on_stage("rendering")
         try:
             render_result = self.renderer.render(midi_data)
+            render_backend = render_result.backend
+            soundfont = render_result.soundfont
             if render_result.success and render_result.audio_data is not None:
                 audio_data = render_result.audio_data
             elif render_result.success:
@@ -62,4 +66,6 @@ class GenerationService:
             midi_data=midi_data,
             audio_data=audio_data,
             audio_error=audio_error,
+            render_backend=render_backend,
+            soundfont=soundfont,
         )

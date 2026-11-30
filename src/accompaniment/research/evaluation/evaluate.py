@@ -198,7 +198,7 @@ def compute_jsd_wasserstein(
     for: key-normalised pitch class, chord spread, log-IOI ratio, polyphony.
     """
     from accompaniment.domain.note import Note
-    from model.data.features import (
+    from accompaniment.research.data.features import (
         harmony_features, texture_features, rhythm_features,
         jensen_shannon_divergence, wasserstein1, _tonic_pc,
     )
@@ -313,7 +313,7 @@ def main(config_path: str) -> None:
     romantic_idx = class_names.index("romantic")
 
     from accompaniment.domain.note import Note
-    from model.data.features import (
+    from accompaniment.research.data.features import (
         extract_all,
         pitch_class_entropy, fourgram_repetition_rate,
         skyline_dominance, melody_clash_rate, split_skyline,
@@ -361,7 +361,7 @@ def main(config_path: str) -> None:
                 print(f"  {stem}: melody match unavailable (empty reference)")
         else:
             from accompaniment.domain.note import Note as SNote
-            from model.data.skyline import skyline
+            from accompaniment.research.data.skyline import skyline
             snotes = [SNote(n.start, n.end, n.pitch) for n in all_notes]
             mel = skyline(snotes)
             mel_set = {(n.start, n.end, n.pitch) for n in mel}

@@ -19,11 +19,10 @@ UNVERIFIED (require Colab run):
   - events_to_midi return type (normalised in amt_utils.events_to_pretty_midi)
 """
 from __future__ import annotations
-import argparse, csv, json, sys
+import argparse
+import csv
 from collections import Counter
 from pathlib import Path
-
-import yaml
 
 STYLES = ("baroque", "romantic")
 
@@ -307,19 +306,37 @@ def do_render_wav(pm, path: str, rendering: dict | None = None):
 # ---------------------------------------------------------------------------
 
 class GenerationLog:
-    FIELDS = ["file", "layer", "melody_id", "style", "seed",
-              "adapter", "duration", "generated_groups", "status",
-              "audio_status", "failure_stage", "render_backend",
-              "soundfont", "balance", "error"]
+    """Collect and write the established generation CSV records."""
+
+    FIELDS: list[str] = [
+        "file",
+        "layer",
+        "melody_id",
+        "style",
+        "seed",
+        "adapter",
+        "duration",
+        "generated_groups",
+        "status",
+        "audio_status",
+        "failure_stage",
+        "render_backend",
+        "soundfont",
+        "balance",
+        "error",
+    ]
 
     def __init__(self, path: str) -> None:
+        """Create a log targeting the supplied CSV path."""
         self.path = path
-        self.rows: list[dict] = []
+        self.rows: list[dict[str, object]] = []
 
-    def record(self, **kwargs) -> None:
+    def record(self, **kwargs: object) -> None:
+        """Append one record, leaving unspecified fields empty."""
         self.rows.append({f: kwargs.get(f, "") for f in self.FIELDS})
 
     def save(self) -> None:
+        """Write all records with the established field order."""
         with open(self.path, "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=self.FIELDS)
             w.writeheader()
@@ -327,14 +344,17 @@ class GenerationLog:
 
     @property
     def n_failed(self) -> int:
+        """Return the number of failed generation records."""
         return sum(1 for r in self.rows if r["status"] == "failed")
 
     @property
     def n_audio_failed(self) -> int:
+        """Return the number of records with failed audio renders."""
         return sum(1 for r in self.rows if r["audio_status"] == "failed")
 
     @property
     def n_total(self) -> int:
+        """Return the number of recorded generation attempts."""
         return len(self.rows)
 
 
@@ -342,408 +362,14 @@ class GenerationLog:
 # Main
 # ---------------------------------------------------------------------------
 
-def main(config_path: str) -> None:
-    import torch
-    import anticipation.vocab as acfg
-    from model.generation.adapter_paths import resolve_adapter_path
+def main(config_path: str = "config.yaml") -> None:
+    """Run batch generation through the shared CLI service."""
+    from accompaniment.interface.cli.generate import run_batch
 
-    with open(config_path) as f:
-        cfg = yaml.safe_load(f)
-
-    top_p = cfg["generation"]["top_p"]
-    seed = cfg["generation"]["random_seed"]
-    max_events = cfg["generation"].get("max_events", 100_000)
-    rendering = cfg.get("rendering", {})
-    balance_enabled = bool(rendering.get("balance_melody_accompaniment", False))
-    drive_dir = cfg["training"]["drive_dir"]
-    model_name = cfg["model"]["name"]
-
-    results_dir = Path(cfg["evaluation"]["results_dir"])
-    generation_dir = Path(cfg["generation"].get(
-        "output_dir", results_dir / "neural_alignment_v1"
-    ))
-    if generation_dir.exists() and any(generation_dir.iterdir()):
-        raise FileExistsError(
-            f"refusing to overwrite generation output directory {generation_dir}"
-        )
-    generation_dir.mkdir(parents=True, exist_ok=True)
-    midi_dir = generation_dir / "midi"
-    wav_dir = generation_dir / "wav"
-    midi_dir.mkdir(parents=True, exist_ok=True)
-    wav_dir.mkdir(parents=True, exist_ok=True)
-
-    melody_dir = Path(cfg["data"]["output_dir"]) / "test_melodies"
-    melody_files = sorted(melody_dir.glob("*.mid"))
-    if not melody_files:
-        print(f"No melody files found in {melody_dir}")
-        sys.exit(1)
-    print(f"Found {len(melody_files)} test melodies")
-
-    control_offset = acfg.CONTROL_OFFSET
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    log = GenerationLog(str(generation_dir / "generation_log.csv"))
-    n_wav = 0
-
-    # ------------------------------------------------------------------
-    # Pass 1: Base AMT — load model ONCE, generate for all melodies
-    # ------------------------------------------------------------------
-    print("\n=== Pass 1: base_amt ===")
-    try:
-        base_model = load_clean_base(model_name, device)
-    except Exception as exc:
-        import traceback
-        raise RuntimeError(
-            "pipeline stage base-model load failed:\n" + traceback.format_exc()
-        ) from exc
-
-    for mel_path in melody_files:
-        mel_id = mel_path.stem
-        melody_notes = load_melody_notes(str(mel_path))
-        duration = melody_endpoint(melody_notes)
-        # Save input melody separately for evaluation
-        save_melody_midi(melody_notes, str(midi_dir / f"melody_{mel_id}.mid"))
-
-        stem = f"base_amt_{mel_id}_none"
-        stage = "sampling"
-        audio_status = "not_attempted"
-        render_result = None
-        balance_info = {"enabled": False}
-        error = ""
-        try:
-            events = generate_base_amt(
-                base_model, melody_notes, control_offset, duration, top_p, seed,
-                max_events=max_events,
-            )
-            stage = "token conversion"
-            pm = events_to_pm(events)
-            stage = "MIDI write"
-            save_midi(pm, str(midi_dir / f"{stem}.mid"))
-            stage = "rendering"
-            render_result = do_render_wav(
-                pm, str(wav_dir / f"{stem}.wav"), rendering
-            )
-            audio_status = "ok" if render_result.success else "failed"
-            if render_result.success:
-                n_wav += 1
-            else:
-                error = render_result.error
-            if balance_enabled:
-                stage = "balancing"
-                from model.amt_utils import balance_melody_accompaniment
-                balanced_pm, balance_info = balance_melody_accompaniment(
-                    pm,
-                    melody_notes,
-                    melody_velocity=int(rendering.get("melody_velocity", 80)),
-                    accompaniment_gain=float(
-                        rendering.get("accompaniment_gain", 0.55)
-                    ),
-                    onset_tolerance_sec=float(
-                        rendering.get("onset_tolerance_sec", 0.03)
-                    ),
-                    duration_tolerance_sec=float(
-                        rendering.get("duration_tolerance_sec", 0.05)
-                    ),
-                )
-                stage = "rendering"
-                balanced_result = do_render_wav(
-                    balanced_pm,
-                    str(wav_dir / f"{stem}_balanced.wav"),
-                    rendering,
-                )
-                balance_info["render"] = balanced_result.as_dict()
-                if balanced_result.success:
-                    n_wav += 1
-                else:
-                    audio_status = "failed"
-                    error = "; ".join(filter(None, (error, balanced_result.error)))
-            stage = "metric counting"
-            generated_groups = _generated_group_count(
-                events, melody_notes, control_offset
-            )
-            _warn_if_sparse(stem, generated_groups)
-            log.record(file=stem, layer="base_amt", melody_id=mel_id,
-                       style="none", seed=seed, adapter="none",
-                       duration=duration,
-                       status="ok" if audio_status == "ok" else "partial",
-                       audio_status=audio_status,
-                       failure_stage="rendering" if audio_status == "failed" else "",
-                       render_backend=render_result.backend,
-                       soundfont=render_result.soundfont,
-                       balance=json.dumps(balance_info, sort_keys=True),
-                       error=error,
-                       generated_groups=generated_groups)
-            print(
-                f"  {stem}: MIDI ready, audio {audio_status}"
-            )
-        except Exception:
-            import traceback
-            error = f"{stage}:\n" + traceback.format_exc()
-            log.record(file=stem, layer="base_amt", melody_id=mel_id,
-                       style="none", seed=seed, adapter="none",
-                       duration=duration, status="failed",
-                       audio_status=audio_status, failure_stage=stage,
-                       render_backend=getattr(render_result, "backend", ""),
-                       soundfont=getattr(render_result, "soundfont", ""),
-                       balance=json.dumps(balance_info, sort_keys=True),
-                       error=error)
-            print(f"  {stem}: FAILED\n{error}")
-
-    del base_model  # discard — never reuse after wrapping
-
-    # ------------------------------------------------------------------
-    # Pass 2: Layer A scripted
-    # ------------------------------------------------------------------
-    print("\n=== Pass 2: layer_a_scripted ===")
-    for mel_path in melody_files:
-        mel_id = mel_path.stem
-        melody_notes = load_melody_notes(str(mel_path))
-        duration = melody_endpoint(melody_notes)
-        for style in STYLES:
-            stem = f"layer_a_scripted_{mel_id}_{style}"
-            stage = "sampling"
-            audio_status = "not_attempted"
-            render_result = None
-            balance_info = {"enabled": False}
-            error = ""
-            try:
-                pm = generate_layer_a(melody_notes, style, seed)
-                stage = "MIDI write"
-                save_midi(pm, str(midi_dir / f"{stem}.mid"))
-                stage = "rendering"
-                render_result = do_render_wav(
-                    pm, str(wav_dir / f"{stem}.wav"), rendering
-                )
-                audio_status = "ok" if render_result.success else "failed"
-                if render_result.success:
-                    n_wav += 1
-                else:
-                    error = render_result.error
-                if balance_enabled:
-                    stage = "balancing"
-                    from model.amt_utils import balance_melody_accompaniment
-                    balanced_pm, balance_info = balance_melody_accompaniment(
-                        pm,
-                        melody_notes,
-                        melody_velocity=int(rendering.get("melody_velocity", 80)),
-                        accompaniment_gain=float(
-                            rendering.get("accompaniment_gain", 0.55)
-                        ),
-                        onset_tolerance_sec=float(
-                            rendering.get("onset_tolerance_sec", 0.03)
-                        ),
-                        duration_tolerance_sec=float(
-                            rendering.get("duration_tolerance_sec", 0.05)
-                        ),
-                    )
-                    stage = "rendering"
-                    balanced_result = do_render_wav(
-                        balanced_pm,
-                        str(wav_dir / f"{stem}_balanced.wav"),
-                        rendering,
-                    )
-                    balance_info["render"] = balanced_result.as_dict()
-                    if balanced_result.success:
-                        n_wav += 1
-                    else:
-                        audio_status = "failed"
-                        error = "; ".join(filter(None, (error, balanced_result.error)))
-                stage = "metric counting"
-                generated_groups = _layer_a_group_count(pm, melody_notes)
-                _warn_if_sparse(stem, generated_groups)
-                log.record(file=stem, layer="layer_a_scripted", melody_id=mel_id,
-                           style=style, seed=seed, adapter="none",
-                           duration=duration,
-                           status="ok" if audio_status == "ok" else "partial",
-                           audio_status=audio_status,
-                           failure_stage="rendering" if audio_status == "failed" else "",
-                           render_backend=render_result.backend,
-                           soundfont=render_result.soundfont,
-                           balance=json.dumps(balance_info, sort_keys=True),
-                           error=error,
-                           generated_groups=generated_groups)
-                print(f"  {stem}: MIDI ready, audio {audio_status}")
-            except Exception:
-                import traceback
-                error = f"{stage}:\n" + traceback.format_exc()
-                log.record(file=stem, layer="layer_a_scripted", melody_id=mel_id,
-                           style=style, seed=seed, adapter="none",
-                           duration=duration, status="failed",
-                           audio_status=audio_status, failure_stage=stage,
-                           render_backend=getattr(render_result, "backend", ""),
-                           soundfont=getattr(render_result, "soundfont", ""),
-                           balance=json.dumps(balance_info, sort_keys=True),
-                           error=error)
-                print(f"  {stem}: FAILED\n{error}")
-
-    # ------------------------------------------------------------------
-    # Pass 3: Layer C LoRA — fresh base per adapter, all melodies per adapter
-    # ------------------------------------------------------------------
-    print("\n=== Pass 3: layer_c_lora ===")
-    for style in STYLES:
-        import gc
-
-        experiment_root = Path(
-            cfg["training"].get("experiment_dir")
-            or Path(drive_dir) / "experiments" / cfg["training"].get(
-                "experiment_name", "neural_alignment_v1"
-            )
-        )
-        adapter_path = str(resolve_adapter_path(drive_dir, experiment_root, style))
-        if not Path(adapter_path).exists():
-            print(f"  adapter_{style}: NOT FOUND at {adapter_path} — skipping")
-            for mel_path in melody_files:
-                melody_duration = melody_endpoint(
-                    load_melody_notes(str(mel_path))
-                )
-                log.record(file=f"layer_c_lora_{mel_path.stem}_{style}",
-                           layer="layer_c_lora", melody_id=mel_path.stem,
-                           style=style, seed=seed, adapter=adapter_path,
-                           duration=melody_duration, status="skipped",
-                           failure_stage="adapter loading",
-                           error="adapter not found")
-            gc.collect()
-            if device == "cuda":
-                torch.cuda.empty_cache()
-            continue
-
-        fresh_base = None
-        layer_c_model = None
-        try:
-            from peft import PeftModel
-            fresh_base = load_clean_base(model_name, device)
-            layer_c_model = PeftModel.from_pretrained(fresh_base, adapter_path)
-            layer_c_model.eval()
-        except Exception:
-            import traceback
-            error = "style adapter loading:\n" + traceback.format_exc()
-            for mel_path in melody_files:
-                log.record(
-                    file=f"layer_c_lora_{mel_path.stem}_{style}",
-                    layer="layer_c_lora",
-                    melody_id=mel_path.stem,
-                    style=style,
-                    seed=seed,
-                    adapter=adapter_path,
-                    duration=0.0,
-                    status="failed",
-                    failure_stage="adapter loading",
-                    error=error,
-                )
-            print(f"  adapter_{style}: FAILED to load\n{error}")
-        else:
-            for mel_path in melody_files:
-                mel_id = mel_path.stem
-                melody_notes = load_melody_notes(str(mel_path))
-                duration = melody_endpoint(melody_notes)
-                stem = f"layer_c_lora_{mel_id}_{style}"
-                stage = "sampling"
-                audio_status = "not_attempted"
-                render_result = None
-                balance_info = {"enabled": False}
-                error = ""
-                try:
-                    events = generate_layer_c(
-                        layer_c_model, melody_notes, control_offset,
-                        duration, top_p, seed, max_events=max_events
-                    )
-                    stage = "token conversion"
-                    pm = events_to_pm(events)
-                    stage = "MIDI write"
-                    save_midi(pm, str(midi_dir / f"{stem}.mid"))
-                    stage = "rendering"
-                    render_result = do_render_wav(
-                        pm, str(wav_dir / f"{stem}.wav"), rendering
-                    )
-                    audio_status = "ok" if render_result.success else "failed"
-                    if render_result.success:
-                        n_wav += 1
-                    else:
-                        error = render_result.error
-                    if balance_enabled:
-                        stage = "balancing"
-                        from model.amt_utils import balance_melody_accompaniment
-                        balanced_pm, balance_info = balance_melody_accompaniment(
-                            pm,
-                            melody_notes,
-                            melody_velocity=int(rendering.get("melody_velocity", 80)),
-                            accompaniment_gain=float(
-                                rendering.get("accompaniment_gain", 0.55)
-                            ),
-                            onset_tolerance_sec=float(
-                                rendering.get("onset_tolerance_sec", 0.03)
-                            ),
-                            duration_tolerance_sec=float(
-                                rendering.get("duration_tolerance_sec", 0.05)
-                            ),
-                        )
-                        stage = "rendering"
-                        balanced_result = do_render_wav(
-                            balanced_pm,
-                            str(wav_dir / f"{stem}_balanced.wav"),
-                            rendering,
-                        )
-                        balance_info["render"] = balanced_result.as_dict()
-                        if balanced_result.success:
-                            n_wav += 1
-                        else:
-                            audio_status = "failed"
-                            error = "; ".join(
-                                filter(None, (error, balanced_result.error))
-                            )
-                    stage = "metric counting"
-                    generated_groups = _generated_group_count(
-                        events, melody_notes, control_offset
-                    )
-                    _warn_if_sparse(stem, generated_groups)
-                    log.record(file=stem, layer="layer_c_lora", melody_id=mel_id,
-                               style=style, seed=seed, adapter=adapter_path,
-                               duration=duration,
-                               status="ok" if audio_status == "ok" else "partial",
-                               audio_status=audio_status,
-                               failure_stage="rendering" if audio_status == "failed" else "",
-                               render_backend=render_result.backend,
-                               soundfont=render_result.soundfont,
-                               balance=json.dumps(balance_info, sort_keys=True),
-                               error=error,
-                               generated_groups=generated_groups)
-                    print(f"  {stem}: MIDI ready, audio {audio_status}")
-                except Exception:
-                    import traceback
-                    error = f"{stage}:\n" + traceback.format_exc()
-                    log.record(file=stem, layer="layer_c_lora", melody_id=mel_id,
-                               style=style, seed=seed, adapter=adapter_path,
-                               duration=duration, status="failed",
-                               audio_status=audio_status, failure_stage=stage,
-                               render_backend=getattr(render_result, "backend", ""),
-                               soundfont=getattr(render_result, "soundfont", ""),
-                               balance=json.dumps(balance_info, sort_keys=True),
-                               error=error)
-                    print(f"  {stem}: FAILED\n{error}")
-        finally:
-            del layer_c_model, fresh_base
-            gc.collect()
-            if device == "cuda":
-                torch.cuda.empty_cache()
-
-    # ------------------------------------------------------------------
-    # Summary
-    # ------------------------------------------------------------------
-    log.save()
-    print(f"\nGeneration complete.")
-    print(
-        f"  Total: {log.n_total}  Failed MIDI/metrics: {log.n_failed}  "
-        f"Failed audio renders: {log.n_audio_failed}  WAVs: {n_wav}"
-    )
-    print(f"  Log: {log.path}")
-
-    fail_rate = log.n_failed / max(log.n_total, 1)
-    if fail_rate > 0.20:
-        print(f"ERROR: failure rate {fail_rate:.1%} > 20% threshold.")
-        sys.exit(1)
+    run_batch(config_path)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config.yaml")
-    args = parser.parse_args()
-    main(args.config)
+    main(parser.parse_args().config)

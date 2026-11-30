@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-from model.evaluation.evaluate import split_by_known_melody
-from model.data.features import split_skyline
+from accompaniment.research.evaluation.evaluate import split_by_known_melody
+from accompaniment.research.data.features import split_skyline
 
 
 def _note(start: float, pitch: int):

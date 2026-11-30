@@ -1,8 +1,8 @@
-"""Compatibility entry point for model.data.build_test_melodies."""
+"""Compatibility entry point for accompaniment.research.data.build_test_melodies."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from model.data.build_test_melodies import main
+from accompaniment.research.data.build_test_melodies import main
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()

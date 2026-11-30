@@ -25,3 +25,5 @@ class GenerationResult:
     midi_data: bytes
     audio_data: bytes | None = None
     audio_error: str | None = None
+    render_backend: str = ""
+    soundfont: str = ""

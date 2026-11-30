@@ -1,5 +1,5 @@
 """Controller entry point for classifier training."""
-from model.training.train_classifier import main
+from accompaniment.research.training.train_classifier import main
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()

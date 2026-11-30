@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from model.training.sequence import (
+from accompaniment.research.training.sequence import (
     CACHE_SCHEMA,
     INVALID_WINDOW_POLICY,
     SEQUENCE_POLICY,
@@ -77,7 +77,7 @@ def prepare_examples(
 ) -> list[dict]:
     """Prepare a stable, shared example set once for every model comparison."""
     import random
-    from model.training.train_lora import (
+    from accompaniment.research.training.train_lora import (
         _load_performance_notes,
         _tokenise_window,
     )
@@ -250,7 +250,7 @@ def _adapter_path(cfg: dict, style: str) -> Path:
 def main(config_path: str) -> None:
     import torch
     import anticipation.vocab as acfg
-    from model.training.train_lora import _sequence_settings, load_windows
+    from accompaniment.research.training.train_lora import _sequence_settings, load_windows
     from model.generation.generate import load_clean_base
 
     with open(config_path) as f:

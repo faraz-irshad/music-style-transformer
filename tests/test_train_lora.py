@@ -101,7 +101,7 @@ def test_anticipatory_sample_events_exclude_skyline(monkeypatch):
     import sys
     import types
 
-    train_lora = importlib.import_module("model.training.train_lora")
+    train_lora = importlib.import_module("accompaniment.research.training.train_lora")
     anticipation = types.ModuleType("anticipation")
     anticipation.__path__ = []
     convert = types.ModuleType("anticipation.convert")

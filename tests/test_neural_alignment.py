@@ -13,7 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from model.training.sequence import (
+from accompaniment.research.training.sequence import (
     ContextOverflowError,
     SequenceSettings,
     UnconsumedControlsError,
@@ -644,7 +644,7 @@ def test_default_generation_endpoint_uses_last_melody_note(monkeypatch):
 
 def test_nll_aggregation_is_weighted_by_supervised_token_count(monkeypatch):
     monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
-    module = importlib.import_module("model.evaluation.nll_eval")
+    module = importlib.import_module("accompaniment.research.evaluation.nll_eval")
     result = module.mean_scores([
         {
             "total": 2.0, "valid_tokens": 1,
@@ -664,7 +664,7 @@ def test_nll_aggregation_is_weighted_by_supervised_token_count(monkeypatch):
 
 
 def test_cache_signature_changes_with_objective_or_settings(monkeypatch, amt_settings):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     anticipation = types.ModuleType("anticipation")
     anticipation.__path__ = []
@@ -717,7 +717,7 @@ def test_cache_signature_changes_with_objective_or_settings(monkeypatch, amt_set
 
 
 def test_cache_identity_tracks_source_contents(monkeypatch, tmp_path, amt_settings):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     monkeypatch.setattr(training, "_sequence_settings", lambda _offset: amt_settings)
     source = tmp_path / "same.mid"
@@ -741,7 +741,7 @@ def test_cache_identity_tracks_source_contents(monkeypatch, tmp_path, amt_settin
 def test_build_cache_reports_and_rejects_broken_window(
     monkeypatch, tmp_path, amt_settings
 ):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     monkeypatch.setattr(training, "_sequence_settings", lambda _offset: amt_settings)
     source = tmp_path / "source.mid"
@@ -797,7 +797,7 @@ def test_build_cache_reports_and_rejects_broken_window(
 
 
 def test_preprocessing_summary_counts_empty_masked_and_overflow_failures():
-    from model.training.train_lora import summarize_preprocessing
+    from accompaniment.research.training.train_lora import summarize_preprocessing
 
     report = summarize_preprocessing(
         [],
@@ -827,7 +827,7 @@ def test_preprocessing_summary_counts_empty_masked_and_overflow_failures():
 
 def test_load_cached_enforces_preprocessing_policy(monkeypatch, tmp_path, amt_settings):
     import pickle
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     monkeypatch.setattr(training, "_sequence_settings", lambda _offset: amt_settings)
     source = tmp_path / "source.mid"
@@ -879,7 +879,7 @@ def _write_explicit_cache(cache_dir, style, split, mode, seed=42, seq_len=7,
                           anticipatory_prob=0.0, context_groups=2,
                           variant=""):
     import pickle
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     cache_dir.mkdir(parents=True, exist_ok=True)
     stem = f"{style}_{split}_{mode}{variant}_{training.CACHE_SCHEMA}"
@@ -920,7 +920,7 @@ def _write_explicit_cache(cache_dir, style, split, mode, seed=42, seq_len=7,
 def test_explicit_cache_load_is_manifest_and_source_independent(
     monkeypatch, tmp_path
 ):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     cache_path = _write_explicit_cache(
         tmp_path, "baroque", "train", "mixed", anticipatory_prob=0.5
@@ -940,7 +940,7 @@ def test_training_entry_point_cache_only_does_not_require_data_config(
     monkeypatch, tmp_path
 ):
     import yaml
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     config_path = tmp_path / "saved-config.yaml"
     config_path.write_text(yaml.safe_dump({
@@ -977,7 +977,7 @@ def test_training_entry_point_cache_only_does_not_require_data_config(
 
 def test_explicit_cache_rejects_bad_settings_or_supervision(tmp_path):
     import pickle
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     cache_path = _write_explicit_cache(
         tmp_path, "baroque", "train", "mixed", anticipatory_prob=0.5
@@ -1004,7 +1004,7 @@ def test_explicit_cache_rejects_bad_settings_or_supervision(tmp_path):
 def test_cache_discovery_requires_one_matching_cache_for_each_role(
     monkeypatch, tmp_path
 ):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     anticipation = types.ModuleType("anticipation")
     anticipation.__path__ = []
@@ -1061,7 +1061,7 @@ def test_cache_discovery_requires_one_matching_cache_for_each_role(
 def test_cache_only_training_reports_both_validation_diagnostics_before_model_load(
     monkeypatch, tmp_path, capsys
 ):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     torch = types.ModuleType("torch")
     torch.cuda = types.ModuleType("torch.cuda")
@@ -1175,7 +1175,7 @@ def test_cache_only_training_reports_both_validation_diagnostics_before_model_lo
 
 def test_validation_cache_mapping_rejects_missing_diagnostics_before_model(
 ):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     sample = ([1], [-100], [1])
     samples = {"unconditional": [sample], "conditioned": [sample]}
@@ -1243,7 +1243,7 @@ def _retry_test_outcome(scaler, *, loss=1.0, nonfinite=(), skip=False):
 def test_optimizer_overflow_backs_off_and_retries_same_accumulated_batch(
     capsys,
 ):
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     optimizer = _RetryTestOptimizer()
     scheduler = _RetryTestScheduler()
@@ -1274,7 +1274,7 @@ def test_optimizer_overflow_backs_off_and_retries_same_accumulated_batch(
 
 
 def test_amp_retry_exhaustion_never_advances_optimizer_or_scheduler():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     optimizer = _RetryTestOptimizer()
     scheduler = _RetryTestScheduler()
@@ -1297,7 +1297,7 @@ def test_amp_retry_exhaustion_never_advances_optimizer_or_scheduler():
 
 
 def test_grad_scaler_skip_does_not_count_step_or_advance_scheduler():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     optimizer = _RetryTestOptimizer()
     scheduler = _RetryTestScheduler()
@@ -1318,7 +1318,7 @@ def test_grad_scaler_skip_does_not_count_step_or_advance_scheduler():
 
 
 def test_nonfinite_forward_loss_fails_before_backward():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     for loss in (float("nan"), float("inf"), float("-inf")):
         with pytest.raises(RuntimeError, match="non-finite forward loss"):
@@ -1388,7 +1388,7 @@ class _GradientTestParameter:
 
 
 def test_gradient_element_overflow_reports_parameter_without_clipping():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     parameter = _GradientTestParameter([float("inf"), 1.0])
     norm, bad_names = training._inspect_and_clip_gradients(
@@ -1403,7 +1403,7 @@ def test_gradient_element_overflow_reports_parameter_without_clipping():
 
 
 def test_finite_gradient_elements_with_nonfinite_norm_reduction_fail_distinctly():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     parameter = _GradientTestParameter([1.0, 2.0])
     with pytest.raises(
@@ -1420,7 +1420,7 @@ def test_finite_gradient_elements_with_nonfinite_norm_reduction_fail_distinctly(
 
 
 def test_smoke_lr_lambda_offsets_only_the_smoke_test():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     def warmup(index):
         return index / 10
@@ -1434,7 +1434,7 @@ def test_smoke_lr_lambda_offsets_only_the_smoke_test():
 
 def test_smoke_lr_and_parameter_change_with_cpu_torch_tensors():
     torch = pytest.importorskip("torch")
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     def warmup(index):
         return index / 10
@@ -1467,7 +1467,7 @@ def test_smoke_lr_and_parameter_change_with_cpu_torch_tensors():
 
 
 def test_optimizer_skip_and_causal_attention_count_are_explicit():
-    import model.training.train_lora as training
+    import accompaniment.research.training.train_lora as training
 
     assert training._causal_supervised_token_count(
         [-100, 1, 2, 3], [1, 1, 0, 1]
@@ -1478,8 +1478,8 @@ def test_nll_preparation_uses_configured_context_and_stable_chunk_ids(
     monkeypatch, tmp_path
 ):
     monkeypatch.setitem(sys.modules, "torch", types.ModuleType("torch"))
-    module = importlib.import_module("model.evaluation.nll_eval")
-    training = importlib.import_module("model.training.train_lora")
+    module = importlib.import_module("accompaniment.research.evaluation.nll_eval")
+    training = importlib.import_module("accompaniment.research.training.train_lora")
     midi = tmp_path / "midi.mid"
     midi.write_bytes(b"not parsed by this unit test")
     called = {}
@@ -1532,7 +1532,7 @@ def test_nll_model_failure_rejects_incomplete_paired_comparison(monkeypatch):
     torch_stub = types.ModuleType("torch")
     torch_stub.tensor = lambda value, **_kwargs: value
     monkeypatch.setitem(sys.modules, "torch", torch_stub)
-    module = importlib.import_module("model.evaluation.nll_eval")
+    module = importlib.import_module("accompaniment.research.evaluation.nll_eval")
 
     def fail_model(*_args, **_kwargs):
         raise RuntimeError("model forward failed")
@@ -1555,7 +1555,7 @@ def test_nll_model_failure_rejects_incomplete_paired_comparison(monkeypatch):
 
 
 def test_nll_pairing_rejects_different_example_ids():
-    module = importlib.import_module("model.evaluation.nll_eval")
+    module = importlib.import_module("accompaniment.research.evaluation.nll_eval")
     with pytest.raises(module.IncompleteComparisonError, match="identical ordered IDs"):
         module.require_matching_examples(
             [{"example_id": "w1::chunk-0"}],
@@ -1719,7 +1719,7 @@ def test_generation_log_distinguishes_partial_audio_failure(tmp_path):
 
 def test_new_training_refuses_to_overwrite_and_legacy_adapter_is_resolvable():
     from model.generation.adapter_paths import resolve_adapter_path
-    from model.training.experiment import new_experiment_root, prepare_new_adapter_dir
+    from accompaniment.research.training.experiment import new_experiment_root, prepare_new_adapter_dir
 
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
