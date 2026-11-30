@@ -19,19 +19,19 @@ Preserved melody notes are counted separately from additional accompaniment.
 - Optional audio: a working fluidsynth backend/soundfont, or change
   `rendering.backend` to the existing `numpy` fallback in `config.yaml`.
 
-No separate Python web framework is required. The web controller uses the
-Python standard library; the existing React/Vite/Mantine frontend is retained.
+The backend is a FastAPI application. The existing React/Vite/Mantine frontend
+is retained.
 
 ## Start locally
 
 Open two terminals, both from the repository root.
 
-**Terminal 1 — backend/controller**
+**Terminal 1 — FastAPI backend**
 
 ```bash
 cd /home/the_coder/Code/Thesis_n_Docs/Thesis
-env -u PYTHONPATH -u PYTHONHOME PYTHONNOUSERSITE=1 \
-  .venv-inference/bin/python -m controller.local_inference_server
+ACCOMPANIMENT_MODE=real .venv-inference/bin/uvicorn \
+  accompaniment.interface.api.main:app --host 127.0.0.1 --port 8000
 ```
 
 **Terminal 2 — frontend**
@@ -74,13 +74,12 @@ controller at `http://127.0.0.1:8000`. Both servers bind to localhost.
 
 ## Architecture
 
-- `model/generation/local_inference.py`: shared local inference path used by
-  the CLI and controller. Loads the selected local adapter and calls the
-  existing generation and MIDI helpers.
-- `controller/local_inference_server.py`: validates MIDI and limits, queues
-  safe per-job paths, executes one background generation/render worker,
-  renders input previews without inference, computes output note counts, and
-  serves byte-range audio/job/artifact routes.
+- `src/accompaniment/application`: generation, validation, upload, and job
+  services, with ports for generators, MIDI codecs, and audio renderers.
+- `src/accompaniment/infrastructure`: adapters for local inference, replay,
+  MIDI, and audio rendering.
+- `src/accompaniment/interface/api`: FastAPI application, dependency wiring,
+  and `/api` routes.
 - `view/src`: existing React/Vite/TypeScript/Mantine app, updated for upload,
   style selection, asynchronous job status, and MIDI/WAV results.
 
@@ -95,8 +94,8 @@ From the repository root:
 
 ```bash
 env -u PYTHONPATH -u PYTHONHOME PYTHONNOUSERSITE=1 \
-  .venv-inference/bin/python -m unittest \
-  tests.test_local_inference_server tests.test_local_inference -v
+  .venv-inference/bin/python -m pytest \
+  tests/test_api.py tests/test_local_inference.py -v
 cd view && npm run build
 ```
 

@@ -123,8 +123,8 @@ python nll_eval.py --config config.yaml   # Colab GPU
 ### UI
 ```bash
 # Terminal 1 — local CPU generation API
-env -u PYTHONPATH -u PYTHONHOME PYTHONNOUSERSITE=1 \
-  .venv-inference/bin/python -m controller.local_inference_server
+ACCOMPANIMENT_MODE=real .venv-inference/bin/uvicorn \
+  accompaniment.interface.api.main:app --host 127.0.0.1 --port 8000
 
 # Terminal 2 — React UI, from repository root
 cd view && npm run dev -- --host 127.0.0.1

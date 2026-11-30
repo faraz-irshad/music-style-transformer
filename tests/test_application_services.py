@@ -101,6 +101,16 @@ def test_validation_marks_missing_melody_and_zero_added_notes_invalid():
     assert "No additional accompaniment notes were produced." in report.reasons
 
 
+def test_validation_accepts_documented_25ms_onset_and_50ms_duration_tolerance():
+    melody = Melody([Note(0.0, 0.5, 60)])
+    report = ValidationService().validate(
+        melody,
+        [Note(0.025, 0.575, 60), Note(0.0, 0.25, 48)],
+    )
+    assert report.melody_notes_preserved == 1
+    assert report.is_valid
+
+
 def test_generation_service_runs_generator_validation_codec_and_renderer():
     renderer = FakeRenderer()
     result = make_service(renderer=renderer).run(sample_melody(), Style.BAROQUE)

@@ -17,6 +17,7 @@ class JobStatus:
     message: str
     input_note_count: int
     input_duration_seconds: float
+    stage: str | None = None
     result: GenerationResult | None = None
     error: str | None = None
 

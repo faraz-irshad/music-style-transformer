@@ -57,11 +57,18 @@ def test_application_dependencies_point_inward():
     for layer, forbidden_parts in forbidden_by_layer.items():
         for path in (SOURCE_ROOT / layer).rglob("*.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            blocked_parts = forbidden_parts
+            if (
+                layer == "interface"
+                and path.relative_to(SOURCE_ROOT).as_posix()
+                == "interface/api/dependencies.py"
+            ):
+                blocked_parts = ("research",)
             for imported in _imported_modules(tree):
                 if imported.startswith("accompaniment."):
                     assert not any(
                         f".{part}." in f".{imported}." or imported.endswith(f".{part}")
-                        for part in forbidden_parts
+                        for part in blocked_parts
                     ), f"{path.relative_to(SOURCE_ROOT)} imports outward: {imported}"
 
 

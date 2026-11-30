@@ -1,4 +1,6 @@
 """Application orchestration for generation, validation, and rendering."""
+from collections.abc import Callable
+
 from accompaniment.application.ports.generator import AccompanimentGenerator
 from accompaniment.application.ports.midi_codec import MidiCodec
 from accompaniment.application.ports.renderer import AudioRenderer
@@ -24,8 +26,15 @@ class GenerationService:
         self.midi_codec = midi_codec
         self.renderer = renderer
 
-    def run(self, melody: Melody, style: Style) -> GenerationResult:
+    def run(
+        self,
+        melody: Melody,
+        style: Style,
+        on_stage: Callable[[str], None] | None = None,
+    ) -> GenerationResult:
         """Generate notes, validate melody preservation, and render audio."""
+        if on_stage is not None:
+            on_stage("generating")
         generated_notes = self.generator.generate(melody, style)
         report, accompaniment = self.validator.validate_and_partition(
             melody, generated_notes
@@ -33,6 +42,8 @@ class GenerationService:
         midi_data = self.midi_codec.encode(Melody(generated_notes))
         audio_data: bytes | None = None
         audio_error: str | None = None
+        if on_stage is not None:
+            on_stage("rendering")
         try:
             render_result = self.renderer.render(midi_data)
             if render_result.success and render_result.audio_data is not None:

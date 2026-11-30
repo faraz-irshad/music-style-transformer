@@ -18,3 +18,8 @@ Phase 4 tests: 146 passed versus 127 baseline; 6 Anticipation subtests passed; a
 Phase 4 unexpected: server count tests that failed in the wrong Phase 0 environment pass in the prepared inference venv; no server fix was needed.
 Phase 4 behavior change: zero added accompaniment notes now yield `is_valid=False` with a reason and a failed job; missing melody notes remain failures and fewer than 10 groups remains a warning.
 Phase 4 unverified: full API wiring, real model-backed service execution, and actual audio rendering.
+Phase 5 files created: FastAPI dependencies/app/routes/schemas and API TestClient suite; moved/deleted: legacy controller server and its tests removed after ported endpoint/error/range coverage passed.
+Phase 5 tests: 148 passed versus 127 baseline; 6 Anticipation subtests passed; API, local-inference, and architecture tests passed.
+Phase 5 unexpected: TestClient required the `httpx2` package with the installed Starlette release; added it to the dev dependency group.
+Phase 5 verification: all original `/api` endpoints, statuses, JSON fields, upload limits, background states, byte ranges, and `/docs` are wired; demo health smoke test returned 200.
+Phase 5 unverified: GPU/model inference, actual FluidSynth rendering, browser integration, and demo generation without an indexed saved fixture.
