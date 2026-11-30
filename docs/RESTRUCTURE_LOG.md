@@ -8,3 +8,8 @@ Phase 2 tests: 134 passed versus 127 baseline; 6 Anticipation subtests passed; d
 Phase 2 unexpected: legacy AST import tests required updating remaining research imports rather than relying on compatibility aliases.
 Phase 2 verification: one `class Note` remains; old module symbols are aliases to the canonical class; architecture test passes.
 Phase 2 unverified: behavior of future application services and the full dependency-direction graph after later phases.
+Phase 3 files created: application ports and infrastructure ML/rules/replay/audio/MIDI/config adapters; moved/deleted: WavRenderResult definition moved to infrastructure, other legacy implementations remain delegated through adapters.
+Phase 3 tests: 138 passed versus 127 baseline; 6 Anticipation subtests passed; adapter, architecture, MIDI round-trip, and compatibility tests passed.
+Phase 3 unexpected: MIDI serialization introduces normal floating-point timing rounding, covered with approximate comparisons in the codec test.
+Phase 3 verification: settings read config.yaml; adapters construct without model/audio initialization; config values and existing sampling behavior remain unchanged.
+Phase 3 unverified: replay against a real indexed demo, actual model-backed generation, FluidSynth availability, GPU and Colab runs.

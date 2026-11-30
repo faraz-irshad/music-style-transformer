@@ -12,9 +12,10 @@ UNVERIFIED items (require Colab run to confirm):
 from __future__ import annotations
 import os
 import tempfile
-from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from accompaniment.infrastructure.audio.result import WavRenderResult
 
 if TYPE_CHECKING:
     from accompaniment.domain.note import Note as SNote
@@ -148,21 +149,6 @@ def save_midi_file(pm_or_mido, path: str) -> None:
 # ---------------------------------------------------------------------------
 # WAV rendering
 # ---------------------------------------------------------------------------
-
-@dataclass(frozen=True)
-class WavRenderResult:
-    success: bool
-    backend: str
-    soundfont: str
-    path: str
-    error: str = ""
-
-    def __bool__(self) -> bool:
-        return self.success
-
-    def as_dict(self) -> dict[str, object]:
-        return asdict(self)
-
 
 def _synthesise_audio_numpy(pm, sr: int):
     """Return additive-sine audio for an explicitly selected fallback backend."""
