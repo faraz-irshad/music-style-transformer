@@ -5,7 +5,7 @@ import '@mantine/core/styles.css';
 
 export function App() {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="dark">
+    <MantineProvider theme={theme} defaultColorScheme="light">
       <Workspace />
     </MantineProvider>
   );

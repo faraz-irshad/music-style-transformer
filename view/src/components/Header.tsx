@@ -1,40 +1,23 @@
-import { Group, Box, Text, Anchor } from '@mantine/core';
-import { IconBrandGithub } from '@tabler/icons-react';
+import { Group, Box, Text, Container } from '@mantine/core';
 
 export function Header() {
   return (
-    <Box
-      style={{
-        background: 'rgba(13, 17, 23, 0.97)',
-        backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid rgba(139, 92, 246, 0.2)',
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-      }}
-    >
-      <Group justify="space-between" p="md" px="xl">
-        <Box>
-          <Text size="lg" fw={700} style={{
-            background: 'linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-          }}>
-            Style-Conditioned Piano Accompaniment Generation
+    <Box className="site-header">
+      <Container size="md" py="md">
+        <Group justify="space-between" gap="md" wrap="wrap">
+          <Box>
+            <Text fw={700} size="sm" c="violet.8">
+              ELTE Budapest · BSc thesis
+            </Text>
+            <Text fw={600} size="sm" mt={2}>
+              Style-conditioned piano accompaniment
+            </Text>
+          </Box>
+          <Text size="xs" c="dimmed" ta="right">
+            Fixed melody in · Baroque or Romantic out
           </Text>
-          <Text size="xs" c="dimmed">
-            BSc Thesis · ELTE Budapest · Fixed melody in, Baroque and Romantic accompaniment out.{' '}
-            <Text span c="orange.4" size="xs">Not full style transfer.</Text>
-          </Text>
-        </Box>
-        <Anchor
-          href="https://github.com/faraz-irshad/music-style-transformer"
-          target="_blank"
-          c="dimmed"
-        >
-          <IconBrandGithub size={20} />
-        </Anchor>
-      </Group>
+        </Group>
+      </Container>
     </Box>
   );
 }

@@ -88,3 +88,6 @@ results/*.pkl
 
 # Local inference environment
 .venv-inference/
+
+# Per-job local inference uploads and outputs
+results/local_inference/

@@ -122,9 +122,18 @@ python nll_eval.py --config config.yaml   # Colab GPU
 
 ### UI
 ```bash
-python scripts/build_demo_index.py --config config.yaml
-cd view && npm install && npm run dev
+# Terminal 1 — local CPU generation API
+env -u PYTHONPATH -u PYTHONHOME PYTHONNOUSERSITE=1 \
+  .venv-inference/bin/python -m controller.local_inference_server
+
+# Terminal 2 — React UI, from repository root
+cd view && npm run dev -- --host 127.0.0.1
 ```
+
+Open http://127.0.0.1:5173. The web workflow accepts one melody MIDI and uses
+the matching local trained adapter; it does not fall back to scripted
+accompaniment or archived results. See [view/README.md](view/README.md) for
+workflow, limits, architecture, prerequisites, and validation details.
 
 ## Colab workflow
 
