@@ -22,3 +22,6 @@ class GenerationResult:
     style: Style
     accompaniment: Accompaniment
     validation: ValidationReport
+    midi_data: bytes
+    audio_data: bytes | None = None
+    audio_error: str | None = None

@@ -21,7 +21,7 @@ def test_style_values_and_generation_result_are_domain_values():
     accompaniment = Accompaniment([Note(0.0, 0.5, 48, 80)])
     report = ValidationReport(1, 1, 1, True)
 
-    result = GenerationResult(melody, Style.BAROQUE, accompaniment, report)
+    result = GenerationResult(melody, Style.BAROQUE, accompaniment, report, b"midi")
     assert result.style == "baroque"
     assert result.validation.is_valid
 

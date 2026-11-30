@@ -15,3 +15,11 @@ class UnsupportedStyleError(DomainError, ValueError):
 
 class GenerationError(DomainError, RuntimeError):
     """Raised when accompaniment generation cannot complete."""
+
+
+class UploadValidationError(DomainError, ValueError):
+    """Raised when an uploaded melody is invalid or outside documented limits."""
+
+
+class GenerationQueueFullError(DomainError, RuntimeError):
+    """Raised when the bounded generation queue has no available slot."""

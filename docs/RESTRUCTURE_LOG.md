@@ -13,3 +13,8 @@ Phase 3 tests: 138 passed versus 127 baseline; 6 Anticipation subtests passed; a
 Phase 3 unexpected: MIDI serialization introduces normal floating-point timing rounding, covered with approximate comparisons in the codec test.
 Phase 3 verification: settings read config.yaml; adapters construct without model/audio initialization; config values and existing sampling behavior remain unchanged.
 Phase 3 unverified: replay against a real indexed demo, actual model-backed generation, FluidSynth availability, GPU and Colab runs.
+Phase 4 files created: generation/validation/job/upload services and DTOs plus fake-port tests; moved/deleted: none.
+Phase 4 tests: 146 passed versus 127 baseline; 6 Anticipation subtests passed; application and architecture tests passed.
+Phase 4 unexpected: server count tests that failed in the wrong Phase 0 environment pass in the prepared inference venv; no server fix was needed.
+Phase 4 behavior change: zero added accompaniment notes now yield `is_valid=False` with a reason and a failed job; missing melody notes remain failures and fewer than 10 groups remains a warning.
+Phase 4 unverified: full API wiring, real model-backed service execution, and actual audio rendering.
