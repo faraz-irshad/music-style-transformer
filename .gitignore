@@ -88,6 +88,21 @@ results/*.pkl
 
 # Local inference environment
 .venv-inference/
+.venv/
+venv/
 
 # Per-job local inference uploads and outputs
 results/local_inference/
+
+# Generated results and model weights
+results/
+artifacts/adapter_*/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+
+# Audio outputs; demo fixtures may be tracked
+*.wav
+!data/demo/**/*.wav

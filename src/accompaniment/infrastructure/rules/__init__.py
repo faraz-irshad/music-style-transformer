@@ -1,0 +1,1 @@
+"""Rule-based generation adapters."""
