@@ -8,7 +8,8 @@ import os, sys
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from data.skyline import Note, skyline
+from accompaniment.domain.note import Note
+from data.skyline import skyline
 
 
 def test_single_note():

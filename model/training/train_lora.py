@@ -145,7 +145,8 @@ def _tokenise_window_with_stats(
 ) -> tuple[list[tuple[list[int], list[int], list[int]]], dict]:
     """Tokenise targets with controls visible at the same sampler time as inference."""
     from anticipation.vocab import ANTICIPATE, AUTOREGRESS
-    from model.data.skyline import skyline, Note as SNote
+    from accompaniment.domain.note import Note as SNote
+    from model.data.skyline import skyline
 
     if mode not in ("mixed", "unconditional", "conditioned"):
         raise ValueError(f"unknown tokenisation mode: {mode}")
@@ -1670,8 +1671,10 @@ def _check_skyline_dominance(model, windows, control_offset, seq_len, device):
     try:
         import torch
         import pretty_midi
-        from model.data.skyline import skyline, Note as SNote
-        from model.data.features import skyline_dominance, Note as FNote
+        from accompaniment.domain.note import Note as SNote
+        from model.data.skyline import skyline
+        from accompaniment.domain.note import Note as FNote
+        from model.data.features import skyline_dominance
         from model.amt_utils import write_notes_to_midi, notes_to_events, events_to_pretty_midi
         from model.generation.sampling import constrained_sampling
         from model.generation.anticipation_compat import generate_conditioned

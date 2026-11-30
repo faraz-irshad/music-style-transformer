@@ -24,7 +24,8 @@ from sklearn.metrics import accuracy_score, f1_score
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 
-from model.data.features import Note, extract_all, split_skyline
+from accompaniment.domain.note import Note
+from model.data.features import extract_all, split_skyline
 
 
 # ---------------------------------------------------------------------------

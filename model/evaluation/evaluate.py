@@ -26,7 +26,7 @@ import yaml
 
 def load_notes(midi_path: str) -> list:
     import pretty_midi
-    from model.data.features import Note
+    from accompaniment.domain.note import Note
     pm = pretty_midi.PrettyMIDI(midi_path)
     notes = []
     for inst in pm.instruments:
@@ -50,7 +50,7 @@ def load_window_notes(
         if performance_cache is not None:
             performance_cache[midi_path] = performance_notes
     start, end = float(row["start_sec"]), float(row["end_sec"])
-    from model.data.features import Note
+    from accompaniment.domain.note import Note
     return [
         Note(note.start - start, note.end - start, note.pitch, note.velocity)
         for note in performance_notes
@@ -197,8 +197,9 @@ def compute_jsd_wasserstein(
     Compute JSD and 1-Wasserstein between generated and real distributions
     for: key-normalised pitch class, chord spread, log-IOI ratio, polyphony.
     """
+    from accompaniment.domain.note import Note
     from model.data.features import (
-        Note, harmony_features, texture_features, rhythm_features,
+        harmony_features, texture_features, rhythm_features,
         jensen_shannon_divergence, wasserstein1, _tonic_pc,
     )
     import numpy as np
@@ -311,8 +312,9 @@ def main(config_path: str) -> None:
     baroque_idx = class_names.index("baroque")
     romantic_idx = class_names.index("romantic")
 
+    from accompaniment.domain.note import Note
     from model.data.features import (
-        extract_all, Note,
+        extract_all,
         pitch_class_entropy, fourgram_repetition_rate,
         skyline_dominance, melody_clash_rate, split_skyline,
     )
@@ -358,7 +360,8 @@ def main(config_path: str) -> None:
             else:
                 print(f"  {stem}: melody match unavailable (empty reference)")
         else:
-            from model.data.skyline import skyline, Note as SNote
+            from accompaniment.domain.note import Note as SNote
+            from model.data.skyline import skyline
             snotes = [SNote(n.start, n.end, n.pitch) for n in all_notes]
             mel = skyline(snotes)
             mel_set = {(n.start, n.end, n.pitch) for n in mel}

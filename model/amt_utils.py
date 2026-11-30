@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from model.data.skyline import Note as SNote
+    from accompaniment.domain.note import Note as SNote
 
 
 # ---------------------------------------------------------------------------
@@ -77,7 +77,7 @@ def melody_notes_to_controls(melody_notes: list, control_offset: int) -> list[in
     Convert melody notes (list of (start, end, pitch) tuples or Note objects)
     to anticipation control tokens by adding control_offset to each event token.
     """
-    from model.data.skyline import Note as SNote
+    from accompaniment.domain.note import Note as SNote
     if melody_notes and isinstance(melody_notes[0], tuple):
         snotes = [SNote(s, e, p) for s, e, p in melody_notes]
     else:

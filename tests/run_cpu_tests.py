@@ -3,7 +3,8 @@ sys.path.insert(0, '.')
 from layer_a.generate import (
     _key_from_melody, generate_accompaniment, TWINKLE_MELODY, Note
 )
-from data.skyline import skyline, Note as SNote
+from accompaniment.domain.note import Note as SNote
+from data.skyline import skyline
 
 assert _key_from_melody([60,62,64,65,67,69,71,72]) == 0
 assert _key_from_melody([67,69,71,72,74,76,78,79]) == 7

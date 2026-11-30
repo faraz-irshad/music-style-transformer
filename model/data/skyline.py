@@ -5,15 +5,9 @@ Skyline melody extractor: at each onset, keep only the highest sounding pitch.
 Works on pretty_midi.PrettyMIDI objects or lists of (start, end, pitch) tuples.
 """
 from __future__ import annotations
-from dataclasses import dataclass
 from typing import Sequence
 
-
-@dataclass
-class Note:
-    start: float   # seconds
-    end: float     # seconds
-    pitch: int     # MIDI pitch 0–127
+from accompaniment.domain.note import Note
 
 
 def skyline(notes: Sequence[Note], frame_sec: float = 0.01) -> list[Note]:

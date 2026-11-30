@@ -20,19 +20,7 @@ import math
 from typing import Sequence
 import numpy as np
 
-
-# ---------------------------------------------------------------------------
-# Note container (reuse or import from skyline)
-# ---------------------------------------------------------------------------
-
-class Note:
-    __slots__ = ("start", "end", "pitch", "velocity")
-
-    def __init__(self, start: float, end: float, pitch: int, velocity: int = 64):
-        self.start = start
-        self.end = end
-        self.pitch = pitch
-        self.velocity = velocity
+from accompaniment.domain.note import Note
 
 
 def notes_from_pretty_midi(pm, exclude_drums: bool = True) -> list[Note]:
@@ -47,10 +35,10 @@ def notes_from_pretty_midi(pm, exclude_drums: bool = True) -> list[Note]:
 
 def split_skyline(notes: list[Note]) -> tuple[list[Note], list[Note]]:
     """Return skyline melody notes and the remaining accompaniment notes."""
-    from model.data.skyline import Note as SkylineNote, skyline
+    from model.data.skyline import skyline
 
     skyline_notes = skyline([
-        SkylineNote(note.start, note.end, note.pitch) for note in notes
+        Note(note.start, note.end, note.pitch, note.velocity) for note in notes
     ])
     melody_keys = {
         (note.start, note.end, note.pitch) for note in skyline_notes

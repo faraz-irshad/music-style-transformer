@@ -9,60 +9,10 @@ from __future__ import annotations
 
 import math
 import os
-from dataclasses import dataclass
-from typing import Literal
 
-
-@dataclass
-class Note:
-    start: float
-    end: float
-    pitch: int
-    velocity: int
-
-
-@dataclass(frozen=True)
-class PlannedChord:
-    bar_index: int
-    start: float
-    end: float
-    degree: int
-    root_pc: int
-    quality: str
-    pitch_classes: tuple[int, ...]
-
-
-@dataclass(frozen=True)
-class HarmonicPlan:
-    tonic: int
-    mode: Literal["major", "minor"]
-    chords: tuple[PlannedChord, ...]
-
-    @property
-    def key(self) -> str:
-        return f"{_PITCH_NAMES[self.tonic]} {self.mode}"
-
-    def as_dict(self) -> dict:
-        return {
-            "key": self.key,
-            "tonic": self.tonic,
-            "mode": self.mode,
-            "chords": [
-                {
-                    "bar_index": chord.bar_index,
-                    "start_sec": chord.start,
-                    "end_sec": chord.end,
-                    "degree": chord.degree,
-                    "root": _PITCH_NAMES[chord.root_pc],
-                    "quality": chord.quality,
-                    "pitch_classes": list(chord.pitch_classes),
-                }
-                for chord in self.chords
-            ],
-        }
-
-
-Style = Literal["baroque", "romantic"]
+from accompaniment.domain.harmony import HarmonicPlan, PlannedChord
+from accompaniment.domain.note import Note
+from accompaniment.domain.style import Style
 
 _PITCH_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 _MAJOR_SCALE = (0, 2, 4, 5, 7, 9, 11)
