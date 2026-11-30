@@ -1,19 +1,46 @@
+VENV := .venv-inference
+PYTHON := $(VENV)/bin/python
+PIP := $(VENV)/bin/pip
+UVICORN := $(VENV)/bin/uvicorn
+
 .PHONY: setup doctor demo run test clean
 
 setup:
-	@echo "Setup target will be implemented in Phase 8."
+	@bash scripts/setup.sh
 
 doctor:
-	@echo "Doctor target will be implemented in Phase 8."
+	@bash scripts/doctor.sh
 
 demo:
-	@echo "Demo target will be implemented in Phase 8."
+	@bash scripts/doctor.sh --quiet || true
+	@echo "Starting API in demo mode..."
+	@ACCOMPANIMENT_MODE=demo $(UVICORN) \
+		accompaniment.interface.api.main:app \
+		--host 127.0.0.1 --port 8000 &
+	@sleep 2
+	@echo "Starting web dev server..."
+	@cd web && npm run dev -- --host 127.0.0.1 &
+	@sleep 2
+	@xdg-open http://127.0.0.1:5173 2>/dev/null || open http://127.0.0.1:5173 2>/dev/null || \
+		echo "Open http://127.0.0.1:5173 in your browser."
 
 run:
-	@echo "Run target will be implemented in Phase 8."
+	@bash scripts/doctor.sh --quiet
+	@echo "Starting API in real mode..."
+	@ACCOMPANIMENT_MODE=real $(UVICORN) \
+		accompaniment.interface.api.main:app \
+		--host 127.0.0.1 --port 8000 &
+	@sleep 2
+	@echo "Starting web dev server..."
+	@cd web && npm run dev -- --host 127.0.0.1 &
+	@sleep 2
+	@xdg-open http://127.0.0.1:5173 2>/dev/null || open http://127.0.0.1:5173 2>/dev/null || \
+		echo "Open http://127.0.0.1:5173 in your browser."
 
 test:
-	.venv-inference/bin/python -m pytest tests/ -v
+	PYTHONPATH=src $(PYTHON) -m pytest tests/ -v
 
 clean:
-	@echo "Clean target will be implemented in Phase 8."
+	find . -type d -name __pycache__ -not -path './.venv-inference/*' | xargs rm -rf
+	find . -type d -name '*.egg-info' -not -path './.venv-inference/*' | xargs rm -rf
+	find . -name '*.pyc' -not -path './.venv-inference/*' -delete

@@ -39,7 +39,7 @@ def test_pretty_midi_codec_round_trips_melody_notes():
 
 
 def test_replay_generator_reports_missing_saved_outputs(tmp_path):
-    with pytest.raises(GenerationError, match="No saved demo outputs"):
+    with pytest.raises(GenerationError, match="No demo examples yet"):
         ReplayGenerator(tmp_path).generate(
             Melody([Note(0.0, 0.5, 60)]),
             Style.BAROQUE,

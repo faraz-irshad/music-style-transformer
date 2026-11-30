@@ -26,6 +26,7 @@ class ApiServices:
     mode: str
     jobs: JobService
     uploads: UploadService
+    demo_ready: bool | None = None
 
     def close(self) -> None:
         """Stop background workers."""
@@ -63,10 +64,14 @@ def build_api_services(
         midi_codec=codec,
         renderer=renderer,
     )
+    demo_ready: bool | None = None
+    if selected_mode == "demo" and isinstance(generator, ReplayGenerator):
+        demo_ready = generator.has_examples
     return ApiServices(
         mode=selected_mode,
         jobs=JobService(generation),
         uploads=UploadService(codec),
+        demo_ready=demo_ready,
     )
 
 

@@ -72,7 +72,7 @@ def _wait_for_status(client, path, status):
 
 def test_health_and_fastapi_docs_are_available():
     with TestClient(create_app(_services())) as client:
-        assert client.get("/api/health").json() == {"status": "ok"}
+        assert client.get("/api/health").json()["status"] == "ok"
         assert client.get("/docs").status_code == 200
 
 
