@@ -5,7 +5,6 @@ import {
   Badge,
   Box,
   Button,
-  Container,
   FileInput,
   Group,
   Loader,
@@ -23,7 +22,6 @@ import {
   IconPlayerPlay,
   IconUpload,
 } from '@tabler/icons-react';
-import { Header } from './Header';
 import {
   checkInferenceService,
   getGenerationJob,
@@ -72,7 +70,7 @@ function playerError(error: unknown, fallback: string): RequestError {
   };
 }
 
-export function Workspace() {
+export function GenerationPage() {
   const [file, setFile] = useState<File | null>(null);
   const [style, setStyle] = useState<Style>('baroque');
   const [preview, setPreview] = useState<InputPreview | null>(null);
@@ -289,10 +287,7 @@ export function Workspace() {
       : 'violet';
 
   return (
-    <Box className="app-shell">
-      <Header />
-      <Container size="md" py={{ base: 28, sm: 48 }}>
-        <Stack gap="xl">
+    <Stack gap="xl">
           <Box>
             <Text className="eyebrow">LOCAL INFERENCE · CPU</Text>
             <Title order={1} mt={8} className="page-title">
@@ -606,11 +601,9 @@ export function Workspace() {
           </Paper>
 
           <Text size="xs" c="dimmed" ta="center">
-            Local research demo · The melody is held fixed; this is accompaniment
+            Live local inference · The melody is held fixed; this is accompaniment
             generation, not full style transfer.
           </Text>
-        </Stack>
-      </Container>
-    </Box>
+    </Stack>
   );
 }

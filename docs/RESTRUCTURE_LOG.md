@@ -28,3 +28,8 @@ Phase 6 tests: 149 passed versus the prepared-venv baseline of 127; 6 Anticipati
 Phase 6 unexpected: editable console scripts could not import the legacy model package until setuptools included it; all three CLI help commands now work outside the repository.
 Phase 6 verification: generation filenames and CSV fields are tested; research and Colab compatibility imports pass; old notebook imports resolve through the approved shims.
 Phase 6 unverified: no GPU generation, model training/evaluation, real render, or Colab notebook execution; notebooks remain scheduled for Phase 9.
+Phase 7 files moved: view/ is now web/; Workspace.tsx is split into GenerationPage and PrecomputedExamplePage; App now selects between those pages.
+Phase 7 tests: 149 passed versus the prepared-venv baseline of 127; 6 Anticipation subtests passed; architecture guard and npm run build passed.
+Phase 7 unexpected: the saved demo index is empty, so the precomputed page clearly reports no examples instead of displaying fabricated audio.
+Phase 7 verification: browser smoke test confirms /api/health renders the backend-disconnected notice; the saved-results page displays the Precomputed example label.
+Phase 7 unverified: live upload/generation/audio playback and visual behavior with real saved outputs; the backend was not running during the browser smoke test.
