@@ -33,3 +33,8 @@ Phase 7 tests: 149 passed versus the prepared-venv baseline of 127; 6 Anticipati
 Phase 7 unexpected: the saved demo index is empty, so the precomputed page clearly reports no examples instead of displaying fabricated audio.
 Phase 7 verification: browser smoke test confirms /api/health renders the backend-disconnected notice; the saved-results page displays the Precomputed example label.
 Phase 7 unverified: live upload/generation/audio playback and visual behavior with real saved outputs; the backend was not running during the browser smoke test.
+Phase 8 files created: Makefile (setup/doctor/demo/run/test/clean), scripts/setup.sh, scripts/doctor.sh, scripts/add_demo_example.py, data/demo/README.md, tests/test_demo.py; modified: ReplayGenerator (has_examples property, improved empty-demo error), health route (mode+demo_ready fields), ApiServices (demo_ready field), pyproject.toml (httpx2→httpx).
+Phase 8 tests: 158 passed versus 149 baseline; architecture guard passed; httpx2 uninstalled and replaced with httpx.
+Phase 8 unexpected: health route initially imported infrastructure directly, violating the architecture rule; fixed by computing demo_ready in the composition root (dependencies.py) and exposing it on ApiServices; installed Starlette warns about httpx but project policy requires httpx (not httpx2).
+Phase 8 verification: make test runs 158 tests; make doctor reports Python venv, node, npm, fluidsynth ok; empty data/demo/ yields demo_ready=false in /api/health; add_demo_example.py rejects zero-added-note outputs.
+Phase 8 unverified: make setup on a clean machine, make demo browser launch, make run with real GPU, add_demo_example.py end-to-end with a real generated MIDI.
