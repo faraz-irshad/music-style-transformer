@@ -69,7 +69,7 @@ class GenerationService:
         midi_codec: MidiCodec,
         renderer: AudioRenderer,
     ) -> None:
-        """Set the application ports without loading infrastructure."""
+        """Set generation collaborators without initializing model weights."""
         self.generator = generator
         self.validator = validator
         self.midi_codec = midi_codec
