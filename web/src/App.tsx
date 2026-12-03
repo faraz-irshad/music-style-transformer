@@ -1,14 +1,8 @@
 import { useEffect } from 'react';
-import { Box, Container, MantineProvider } from '@mantine/core';
-import { Header } from './components/Header';
-import { ClosedPage } from './pages/ClosedPage';
-import { ErrorPage } from './pages/ErrorPage';
-import { JobStatusPage } from './pages/JobStatusPage';
-import { ResultPage } from './pages/ResultPage';
-import { UploadPage } from './pages/UploadPage';
-import { useFlowStore } from './store/flow';
-import { theme } from './styles/theme';
-import '@mantine/core/styles.css';
+import { Box, Container } from '@mantine/core';
+import { Header } from './components';
+import { ClosedPage, ErrorPage, JobStatusPage, ResultPage, UploadPage } from './pages';
+import { useFlowStore } from './store';
 
 export function App() {
   const phase = useFlowStore((state) => state.phase);
@@ -27,17 +21,15 @@ export function App() {
   }[phase];
 
   return (
-    <MantineProvider theme={theme} defaultColorScheme="auto">
-      <Box className="app-shell">
-        <Header />
-        <Container size="md" py={{ base: 28, sm: 48 }}>
-          <div className="page-container">
-            <div key={phase} className="page-enter">
-              {page}
-            </div>
+    <Box className="app-shell">
+      <Header />
+      <Container size="md" py={{ base: 28, sm: 48 }}>
+        <div className="page-container">
+          <div key={phase} className="page-enter">
+            {page}
           </div>
-        </Container>
-      </Box>
-    </MantineProvider>
+        </div>
+      </Container>
+    </Box>
   );
 }

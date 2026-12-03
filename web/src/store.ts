@@ -8,7 +8,7 @@ import {
   submitInputPreview,
   type GenerationJob,
   type InputPreview,
-} from '../services/api';
+} from './api';
 
 type Style = 'baroque' | 'romantic';
 type Phase = 'upload' | 'status' | 'result' | 'error' | 'closed';
