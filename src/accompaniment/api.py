@@ -1,35 +1,29 @@
 """CONTROLLER: HTTP API, queue, and demo replay wiring."""
 
 from .config import Settings
-from .midi import FluidSynthRenderer
-from .midi import GenerationQueueFullError
-from .midi import GenerationQueueFullError, UploadValidationError
-from .midi import InputPreview
-from .midi import GenerationResult
-from .midi import MAX_UPLOAD_BYTES
-from .midi import Melody
-from .midi import NumpyRenderer
-from .midi import PrettyMidiCodec
-from .midi import Style
-from .midi import UploadService
-from .midi import ValidationService
-from .neural import GenerationService
-from .neural import LocalLoraGenerator
-from .neural import ReplayGenerator
+from .midi import (
+    FluidSynthRenderer,
+    GenerationQueueFullError,
+    GenerationResult,
+    InputPreview,
+    MAX_UPLOAD_BYTES,
+    Melody,
+    NumpyRenderer,
+    PrettyMidiCodec,
+    Style,
+    UploadService,
+    UploadValidationError,
+    ValidationService,
+)
+from .neural import GenerationService, LocalLoraGenerator, ReplayGenerator
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from copy import copy
 from dataclasses import dataclass
-from fastapi import APIRouter, Depends, Header
-from fastapi import APIRouter, Depends, Request
-from fastapi import APIRouter, Request
-from fastapi import FastAPI
-from fastapi import Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, FastAPI, Header, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
-from pydantic import BaseModel
 from queue import Full, Queue
 from urllib.parse import unquote
 import os
@@ -62,10 +56,16 @@ class JobService:
     def __init__(
         self,
         generation_service: GenerationService,
+        uploads: UploadService,
+        mode: str,
+        demo_ready: bool | None,
         queue_size: int = 3,
     ) -> None:
         """Start the worker and create an in-memory job table."""
         self.generation_service = generation_service
+        self.uploads = uploads
+        self.mode = mode
+        self.demo_ready = demo_ready
         self._queue: Queue[tuple[str, str, Melody, Style | None] | None] = Queue(
             maxsize=queue_size
         )
@@ -251,32 +251,16 @@ class JobService:
 
 
 # Source: src/accompaniment/interface/api/dependencies.py
-PROJECT_ROOT = Path(__file__).resolve().parents[4]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 
 
-@dataclass
-class ApiServices:
-    """Application services attached to a FastAPI application."""
-
-    mode: str
-    jobs: JobService
-    uploads: UploadService
-    demo_ready: bool | None = None
-
-    def close(self) -> None:
-        """Stop background workers."""
-        self.jobs.close()
-
-
-def build_api_services(
-    mode: str | None = None,
-    config_path: str | Path | None = None,
-) -> ApiServices:
-    """Wire application ports to the configured real or demo adapters."""
-    selected_mode = mode or os.environ.get("ACCOMPANIMENT_MODE", "real")
+def _create_job_service() -> JobService:
+    """Create the application's generation service from local configuration."""
+    selected_mode = os.environ.get("ACCOMPANIMENT_MODE", "real")
     if selected_mode not in ("real", "demo"):
         raise ValueError("ACCOMPANIMENT_MODE must be 'real' or 'demo'.")
-    settings = Settings.from_yaml(config_path or PROJECT_ROOT / "config.yaml")
+    settings = Settings.from_yaml(PROJECT_ROOT / "config.yaml")
     codec = PrettyMidiCodec()
     if selected_mode == "demo":
         generator = ReplayGenerator(PROJECT_ROOT / "data" / "demo")
@@ -299,33 +283,27 @@ def build_api_services(
         midi_codec=codec,
         renderer=renderer,
     )
-    demo_ready: bool | None = None
-    if selected_mode == "demo" and isinstance(generator, ReplayGenerator):
-        demo_ready = generator.has_examples
-    return ApiServices(
-        mode=selected_mode,
-        jobs=JobService(generation),
-        uploads=UploadService(codec),
-        demo_ready=demo_ready,
+    demo_ready = (
+        generator.has_examples if isinstance(generator, ReplayGenerator) else None
+    )
+    return JobService(
+        generation,
+        UploadService(codec),
+        selected_mode,
+        demo_ready,
     )
 
 
-def get_api_services(request: Request) -> ApiServices:
-    """Return the service container attached to the active application."""
-    return request.app.state.services
-
-
-# Source: src/accompaniment/interface/api/main.py
-WEB_DIST = Path(__file__).resolve().parents[4] / "web" / "dist"
-
-def create_app(services: ApiServices | None = None) -> FastAPI:
+def create_app() -> FastAPI:
     """Create the local accompaniment API application."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.services = services or build_api_services()
-        yield
-        app.state.services.close()
+        app.state.jobs = _create_job_service()
+        try:
+            yield
+        finally:
+            app.state.jobs.close()
 
     app = FastAPI(
         title="Style-conditioned piano accompaniment",
@@ -339,19 +317,6 @@ def create_app(services: ApiServices | None = None) -> FastAPI:
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app
     
-# Source: src/accompaniment/interface/api/schemas.py
-class HealthResponse(BaseModel):
-    """Health endpoint response."""
-
-    status: str
-
-
-class ErrorResponse(BaseModel):
-    """Error response shared by API routes."""
-
-    error: str
-
-
 # Source: src/accompaniment/interface/api/routes/health.py
 health_router = APIRouter()
 
@@ -359,11 +324,11 @@ health_router = APIRouter()
 @health_router.get("/health")
 def health(request: Request) -> dict[str, object]:
     """Return mode, demo availability, and a healthy status."""
-    services = get_api_services(request)
+    jobs = request.app.state.jobs
     return {
         "status": "ok",
-        "mode": services.mode,
-        "demo_ready": services.demo_ready,
+        "mode": jobs.mode,
+        "demo_ready": jobs.demo_ready,
     }
 
 
@@ -375,9 +340,9 @@ jobs_router = APIRouter()
 async def submit_job(
     request: Request,
     style: str = "",
-    services: ApiServices = Depends(get_api_services),
 ) -> JSONResponse:
     """Validate and enqueue a raw MIDI generation request."""
+    jobs: JobService = request.app.state.jobs
     content_length, error_response = _content_length(request)
     if error_response is not None:
         return error_response
@@ -399,8 +364,8 @@ async def submit_job(
         )
     filename = unquote(request.headers.get("X-Upload-Filename", "melody.mid"))
     try:
-        preview = services.uploads.validate(payload, filename)
-        job = services.jobs.submit(preview.melody, Style(style), preview.filename)
+        preview = jobs.uploads.validate(payload, filename)
+        job = jobs.submit(preview.melody, Style(style), preview.filename)
     except UploadValidationError as error:
         return JSONResponse(status_code=400, content={"error": str(error)})
     except GenerationQueueFullError as error:
@@ -416,9 +381,9 @@ async def submit_job(
 @jobs_router.post("/previews")
 async def submit_preview(
     request: Request,
-    services: ApiServices = Depends(get_api_services),
 ) -> JSONResponse:
     """Validate and enqueue input melody audio rendering."""
+    jobs: JobService = request.app.state.jobs
     content_length, error_response = _content_length(request)
     if error_response is not None:
         return error_response
@@ -435,8 +400,8 @@ async def submit_preview(
         )
     filename = unquote(request.headers.get("X-Upload-Filename", "melody.mid"))
     try:
-        preview = services.uploads.validate(payload, filename)
-        queued = services.jobs.submit_preview(preview)
+        preview = jobs.uploads.validate(payload, filename)
+        queued = jobs.submit_preview(preview)
     except UploadValidationError as error:
         return JSONResponse(status_code=400, content={"error": str(error)})
     except GenerationQueueFullError as error:
@@ -452,10 +417,10 @@ async def submit_preview(
 @jobs_router.get("/jobs/{job_id}")
 def get_job(
     job_id: str,
-    services: ApiServices = Depends(get_api_services),
+    request: Request,
 ) -> JSONResponse:
     """Return the current generation job status."""
-    job = services.jobs.get(job_id)
+    job = request.app.state.jobs.get(job_id)
     if job is None:
         return JSONResponse(
             status_code=404, content={"error": "Generation job not found."}
@@ -466,10 +431,10 @@ def get_job(
 @jobs_router.get("/previews/{preview_id}")
 def get_preview(
     preview_id: str,
-    services: ApiServices = Depends(get_api_services),
+    request: Request,
 ) -> JSONResponse:
     """Return the current input-preview status."""
-    preview = services.jobs.get_preview(preview_id)
+    preview = request.app.state.jobs.get_preview(preview_id)
     if preview is None:
         return JSONResponse(
             status_code=404, content={"error": "Input preview not found."}
@@ -552,11 +517,11 @@ RANGE_PATTERN = re.compile(r"bytes=(\d*)-(\d*)")
 @results_router.get("/jobs/{job_id}/midi")
 def get_midi(
     job_id: str,
+    request: Request,
     range_header: str | None = Header(default=None, alias="Range"),
-    services: ApiServices = Depends(get_api_services),
 ) -> Response:
     """Download a completed MIDI result."""
-    job = services.jobs.get(job_id)
+    job = request.app.state.jobs.get(job_id)
     if job is None:
         return JSONResponse(
             status_code=404, content={"error": "Generation job not found."}
@@ -578,11 +543,11 @@ def get_midi(
 @results_router.get("/jobs/{job_id}/wav")
 def get_wav(
     job_id: str,
+    request: Request,
     range_header: str | None = Header(default=None, alias="Range"),
-    services: ApiServices = Depends(get_api_services),
 ) -> Response:
     """Download or stream a completed job's WAV result."""
-    job = services.jobs.get(job_id)
+    job = request.app.state.jobs.get(job_id)
     if job is None:
         return JSONResponse(
             status_code=404, content={"error": "Generation job not found."}
@@ -609,11 +574,12 @@ def get_wav(
 @results_router.get("/previews/{preview_id}/wav")
 def get_preview_wav(
     preview_id: str,
+    request: Request,
     range_header: str | None = Header(default=None, alias="Range"),
-    services: ApiServices = Depends(get_api_services),
 ) -> Response:
     """Stream a completed input preview."""
-    preview = services.jobs.get_preview(preview_id)
+    jobs: JobService = request.app.state.jobs
+    preview = jobs.get_preview(preview_id)
     if preview is None:
         return JSONResponse(
             status_code=404, content={"error": "Input preview not found."}
@@ -623,7 +589,7 @@ def get_preview_wav(
             status_code=409,
             content={"error": "Input audio preview is not ready."},
         )
-    audio_data = services.jobs.get_preview_audio(preview_id)
+    audio_data = jobs.get_preview_audio(preview_id)
     if audio_data is None:
         return JSONResponse(status_code=404, content={"error": "Audio file is unavailable."})
     return _serve_bytes(

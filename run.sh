@@ -4,6 +4,12 @@ cd "$(dirname "$0")"
 
 MODE="${1:-demo}"   # demo | real
 URL="http://127.0.0.1:8000"
+VENV=".venv-inference"
+
+if [ ! -x "$VENV/bin/python" ]; then
+  python3 -m venv "$VENV"
+  "$VENV/bin/pip" install -e .
+fi
 
 [ -d web/node_modules ] || (cd web && npm install)
 
@@ -14,13 +20,12 @@ if [ ! -f web/dist/index.html ] || \
 fi
 
 (
-  for _ in $(seq 40); do
-    curl -sf "$URL/api/health" >/dev/null 2>&1 && break
+  until curl -sf "$URL/api/health" >/dev/null 2>&1; do
     sleep 0.5
   done
   xdg-open "$URL" >/dev/null 2>&1 || open "$URL" >/dev/null 2>&1 || echo "Open $URL"
 ) &
 
 echo "Starting in $MODE mode at $URL (Ctrl+C to stop)"
-ACCOMPANIMENT_MODE="$MODE" exec .venv-inference/bin/uvicorn \
-  accompaniment.interface.api.main:app --host 127.0.0.1 --port 8000
+ACCOMPANIMENT_MODE="$MODE" exec "$VENV/bin/uvicorn" \
+  accompaniment.api:app --host 127.0.0.1 --port 8000
