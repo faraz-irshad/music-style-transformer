@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it."
+title: "Music Style Transformer"
+authors:
+  - family-names: "TODO"
+    given-names: "TODO"
+    orcid: "https://orcid.org/TODO"
+version: "TODO"
+date-released: "TODO"
+repository-code: "https://github.com/faraz-irshad/music-style-transformer"
