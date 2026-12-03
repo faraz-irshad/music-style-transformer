@@ -4,14 +4,15 @@ from __future__ import annotations
 from .train import CACHE_SCHEMA, INVALID_WINDOW_POLICY, SEQUENCE_POLICY
 from pathlib import Path
 import argparse
-import argparse, json, pickle
-import hashlib
-import json
+import hashlib, json, pickle
 import numpy as np
 import yaml
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import torch
 
 
-# Source: src/accompaniment/research/evaluation/evaluate.py
 # ---------------------------------------------------------------------------
 # Note loading
 # ---------------------------------------------------------------------------
@@ -189,9 +190,7 @@ def compute_jsd_wasserstein(
     Compute JSD and 1-Wasserstein between generated and real distributions
     for: key-normalised pitch class, chord spread, log-IOI ratio, polyphony.
     """
-    from .midi import Note
-    from .data import harmony_features, texture_features, rhythm_features, jensen_shannon_divergence, wasserstein1, _tonic_pc
-    import numpy as np
+    from .data import texture_features, rhythm_features, jensen_shannon_divergence, wasserstein1, _tonic_pc
 
     def pc_hist(notes_list):
         hists = []
@@ -613,7 +612,6 @@ if __name__ == "__main__":
     _evaluation_main(args.config)
 
 
-# Source: src/accompaniment/research/evaluation/nll_eval.py
 def _nll_decomposed(
     model, ids_t: torch.Tensor, lbl_t: torch.Tensor, mask_t: torch.Tensor
 ) -> dict[str, float | int]:
@@ -978,7 +976,6 @@ if __name__ == "__main__":
     _nll_main(args.config)
 
 
-# Source: src/accompaniment/interface/cli/evaluate.py
 def main(argv: list[str] | None = None) -> None:
     """Run the established generation evaluation command."""
     parser = argparse.ArgumentParser(description=__doc__)

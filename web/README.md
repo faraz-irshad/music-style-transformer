@@ -31,7 +31,7 @@ Open two terminals, both from the repository root.
 ```bash
 cd /home/the_coder/Code/Thesis_n_Docs/Thesis
 ACCOMPANIMENT_MODE=real .venv-inference/bin/uvicorn \
-  accompaniment.interface.api.main:app --host 127.0.0.1 --port 8000
+  accompaniment.api:app --host 127.0.0.1 --port 8000
 ```
 
 **Terminal 2 — frontend**
@@ -47,22 +47,19 @@ controller at `http://127.0.0.1:8000`. Both servers bind to localhost.
 
 ## Workflow
 
-1. Upload a MIDI melody and choose Baroque or Romantic.
-2. Generate accompaniment; the app submits the job.
-3. Follow the Job status screen while generation runs.
-4. View the Result when generation succeeds, or Error if it fails.
-5. From Result or Error, start another upload or close the app.
+1. Upload a melody MIDI and choose Baroque or Romantic.
+2. Generate accompaniment to submit the job.
+3. Follow Job status while generation runs.
+4. Continue to Result on success or Error on failure.
+5. From Result or Error, upload a new melody or close the app.
 
 ## Architecture
 
-- `src/accompaniment/application`: generation, validation, upload, and job
-  services, with ports for generators, MIDI codecs, and audio renderers.
-- `src/accompaniment/infrastructure`: adapters for local inference, replay,
-  MIDI, and audio rendering.
-- `src/accompaniment/interface/api`: FastAPI application, dependency wiring,
-  and `/api` routes.
-- `web/src`: existing React/Vite/TypeScript/Mantine app, updated for upload,
-  style selection, asynchronous job status, and MIDI/WAV results.
+- `src/accompaniment/api.py`: FastAPI application and `/api` routes.
+- `src/accompaniment/midi.py`, `layer_a.py`, and `neural.py`: MIDI,
+  rule-based generation, and neural inference.
+- `web/src`: React/Vite/TypeScript/Mantine app for upload, job status, and
+  MIDI/WAV results.
 
 The browser sends MIDI bytes to the controller; no user-controlled shell
 commands are constructed. Jobs are held in memory and results are stored under
@@ -76,7 +73,7 @@ From the repository root:
 ```bash
 env -u PYTHONPATH -u PYTHONHOME PYTHONNOUSERSITE=1 \
   .venv-inference/bin/python -m pytest \
-  tests/test_api.py tests/test_local_inference.py -v
+  tests/test_smoke.py tests/test_architecture.py -v
 cd web && npm run build
 ```
 

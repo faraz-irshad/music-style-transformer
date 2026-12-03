@@ -1,5 +1,7 @@
 # Dependencies
 node_modules
+/web/node_modules/
+/web/dist/
 .pnp
 .pnp.js
 package-lock.json
@@ -88,6 +90,7 @@ results/*.pkl
 
 # Local inference environment
 .venv-inference/
+/.venv-inference/
 .venv/
 venv/
 

@@ -1,1 +1,0 @@
-"""Audio rendering adapters."""

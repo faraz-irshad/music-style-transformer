@@ -32,7 +32,6 @@ import threading
 import uuid
 
 
-# Source: src/accompaniment/application/dto.py
 @dataclass
 class JobStatus:
     """Current state and optional result for a generation job."""
@@ -49,7 +48,6 @@ class JobStatus:
     error: str | None = None
 
 
-# Source: src/accompaniment/application/services/job_service.py
 class JobService:
     """Run generation jobs on one worker with a bounded pending queue."""
 
@@ -250,7 +248,6 @@ class JobService:
                 setattr(job, key, value)
 
 
-# Source: src/accompaniment/interface/api/dependencies.py
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
 
@@ -317,7 +314,6 @@ def create_app() -> FastAPI:
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app
     
-# Source: src/accompaniment/interface/api/routes/health.py
 health_router = APIRouter()
 
 
@@ -332,7 +328,6 @@ def health(request: Request) -> dict[str, object]:
     }
 
 
-# Source: src/accompaniment/interface/api/routes/jobs.py
 jobs_router = APIRouter()
 
 
@@ -509,7 +504,6 @@ def serialize_preview(preview: InputPreview) -> dict[str, object]:
     return value
 
 
-# Source: src/accompaniment/interface/api/routes/results.py
 results_router = APIRouter()
 RANGE_PATTERN = re.compile(r"bytes=(\d*)-(\d*)")
 

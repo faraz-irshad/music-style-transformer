@@ -6,7 +6,6 @@ from pathlib import Path
 from sklearn.model_selection import GroupShuffleSplit
 from typing import Optional
 from typing import Sequence
-import argparse
 import argparse, json, os, random
 import math
 import numpy as np
@@ -15,7 +14,6 @@ import pretty_midi
 import zlib
 
 
-# Source: src/accompaniment/research/data/build_test_melodies.py
 HAND_WRITTEN: dict[str, list[tuple[float, float, int]]] = {
     "twinkle": [
         (0.0, 0.6, 60), (0.6, 1.2, 60), (1.2, 1.8, 67), (1.8, 2.4, 67),
@@ -128,7 +126,6 @@ if __name__ == "__main__":
     _build_test_melodies_main(args.config)
 
 
-# Source: src/accompaniment/research/data/features.py
 def notes_from_pretty_midi(pm, exclude_drums: bool = True) -> list[Note]:
     notes: list[Note] = []
     for inst in pm.instruments:
@@ -441,7 +438,6 @@ def melody_clash_rate(
     return clashes / len(accompaniment_notes)
 
 
-# Source: src/accompaniment/research/data/filter_maestro.py
 # ---------------------------------------------------------------------------
 # Composer → style mapping
 # ---------------------------------------------------------------------------
@@ -610,7 +606,6 @@ if __name__ == "__main__":
     _filter_maestro_main(args.config)
 
 
-# Source: src/accompaniment/research/data/skyline.py
 def skyline(notes: Sequence[Note], frame_sec: float = 0.01) -> list[Note]:
     """
     Extract the melody as the highest sounding pitch at each onset.

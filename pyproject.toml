@@ -8,11 +8,14 @@ version = "0.1.0"
 description = "Style-conditioned piano accompaniment generation"
 requires-python = ">=3.10"
 dependencies = [
+    "fastapi",
     "mido==1.2.10",
     "numpy",
     "pretty_midi",
+    "pyfluidsynth",
     "pyyaml",
     "scipy",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]
@@ -27,7 +30,6 @@ ml = [
     "transformers==4.57.6",
 ]
 dev = ["httpx", "pytest"]
-web = ["fastapi", "uvicorn"]
 
 [project.scripts]
 accompaniment-generate = "accompaniment.generate:main"
@@ -36,8 +38,7 @@ accompaniment-evaluate = "accompaniment.evaluate:main"
 
 [tool.setuptools.package-dir]
 "" = "src"
-model = "model"
 
 [tool.setuptools.packages.find]
-where = ["src", "."]
-include = ["accompaniment*", "model*"]
+where = ["src"]
+include = ["accompaniment*"]

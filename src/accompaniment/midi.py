@@ -1,8 +1,6 @@
 """MODEL: MIDI parsing, validation, and audio rendering."""
 
-from dataclasses import asdict, dataclass
-from dataclasses import dataclass
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,7 +13,6 @@ import pretty_midi
 import uuid
 
 
-# Source: src/accompaniment/domain/note.py
 @dataclass
 class Note:
     """A MIDI note represented by its onset, offset, pitch, and velocity."""
@@ -26,7 +23,6 @@ class Note:
     velocity: int = 64
 
 
-# Source: src/accompaniment/domain/style.py
 class Style(str, Enum):
     """A style supported by the accompaniment generators."""
 
@@ -34,7 +30,6 @@ class Style(str, Enum):
     ROMANTIC = "romantic"
 
 
-# Source: src/accompaniment/domain/melody.py
 @dataclass
 class Melody:
     """A melody consisting of ordered or unordered musical notes."""
@@ -65,7 +60,6 @@ class InputPreview:
     error: str | None = None
 
 
-# Source: src/accompaniment/domain/validation.py
 @dataclass
 class ValidationReport:
     """Summarize melody preservation and accompaniment validation."""
@@ -77,7 +71,6 @@ class ValidationReport:
     reasons: list[str] = field(default_factory=list)
 
 
-# Source: src/accompaniment/domain/errors.py
 class DomainError(Exception):
     """Base class for invalid domain operations."""
 
@@ -102,7 +95,6 @@ class GenerationQueueFullError(DomainError, RuntimeError):
     """Raised when the bounded generation queue has no available slot."""
 
 
-# Source: src/accompaniment/domain/accompaniment.py
 @dataclass
 class Accompaniment:
     """Generated accompaniment notes."""
@@ -125,7 +117,6 @@ class GenerationResult:
     soundfont: str = ""
 
 
-# Source: src/accompaniment/application/ports/midi_codec.py
 class MidiCodec(Protocol):
     """Convert between MIDI bytes and domain melodies."""
 
@@ -136,7 +127,6 @@ class MidiCodec(Protocol):
         """Encode a melody into MIDI bytes."""
 
 
-# Source: src/accompaniment/application/ports/renderer.py
 @dataclass(frozen=True)
 class AudioRenderOutcome:
     """Structured outcome returned by audio renderer adapters."""
@@ -155,7 +145,6 @@ class AudioRenderer(Protocol):
         """Render MIDI bytes and return audio bytes or an explicit failure."""
 
 
-# Source: src/accompaniment/infrastructure/audio/result.py
 @dataclass(frozen=True)
 class WavRenderResult:
     """Report whether a WAV render succeeded and where it was written."""
@@ -175,7 +164,6 @@ class WavRenderResult:
         return asdict(self)
 
 
-# Source: src/accompaniment/infrastructure/midi/pretty_midi_codec.py
 class PrettyMidiCodec:
     """Decode and encode MIDI files using PrettyMIDI."""
 
@@ -209,7 +197,6 @@ class PrettyMidiCodec:
         return buffer.getvalue()
 
 
-# Source: src/accompaniment/infrastructure/audio/loudness.py
 def _balance_melody_accompaniment(
     midi: Any,
     melody_notes: list[tuple[float, float, int]],
@@ -229,7 +216,6 @@ def _balance_melody_accompaniment(
     )
 
 
-# Source: src/accompaniment/infrastructure/audio/numpy_renderer.py
 class NumpyRenderer:
     """Render MIDI with the existing additive-sine fallback."""
 
@@ -273,7 +259,6 @@ class NumpyRenderer:
             )
 
 
-# Source: src/accompaniment/infrastructure/audio/fluidsynth_renderer.py
 class FluidSynthRenderer:
     """Render MIDI using the existing FluidSynth backend."""
 
@@ -319,7 +304,6 @@ class FluidSynthRenderer:
             )
 
 
-# Source: src/accompaniment/application/services/validation_service.py
 ONSET_TOLERANCE_SECONDS = 0.025
 DURATION_TOLERANCE_SECONDS = 0.05
 
@@ -395,7 +379,6 @@ class ValidationService:
         return report, Accompaniment(added_notes)
 
 
-# Source: src/accompaniment/application/services/upload_service.py
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_MELODY_SECONDS = 90.0
 MAX_MELODY_NOTES = 20_000
@@ -447,7 +430,6 @@ class UploadService:
         )
 
 
-# Source: model/amt_utils.py (WAV rendering helpers)
 def _synthesise_audio_numpy(pm, sr: int):
     """Return additive-sine audio for an explicitly selected fallback backend."""
     import numpy as np

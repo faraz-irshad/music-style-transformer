@@ -1,7 +1,6 @@
 """MODEL: Deterministic rule-based accompaniment generation."""
 
 from __future__ import annotations
-from .midi import Melody
 from .midi import Note
 from .midi import Style
 from dataclasses import dataclass
@@ -10,7 +9,6 @@ import math
 import os
 
 
-# Source: src/accompaniment/domain/harmony.py
 _PITCH_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 
 
@@ -61,7 +59,6 @@ class HarmonicPlan:
         }
 
 
-# Source: model/layer_a/generate.py
 _PITCH_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 _MAJOR_SCALE = (0, 2, 4, 5, 7, 9, 11)
 _MINOR_SCALE = (0, 2, 3, 5, 7, 8, 10)

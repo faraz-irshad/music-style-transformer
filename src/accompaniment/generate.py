@@ -29,15 +29,18 @@ import traceback
 import yaml
 
 
-# Source: src/accompaniment/interface/cli/generate.py
 STYLES = (Style.BAROQUE, Style.ROMANTIC)
 
 
 def main(argv: list[str] | None = None) -> None:
     """Run the batch generation CLI."""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments[:1] == ["add-demo-example"]:
+        _add_demo_example_main(arguments[1:])
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.yaml")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
     run_batch(args.config)
 
 
@@ -423,11 +426,7 @@ def _run_lora_adapters(
     return wav_count
 
 
-# Source: scripts/add_demo_example.py
-REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT / "src"))
-
-
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def _melody_key(melody: Melody) -> str:
     return json.dumps(
@@ -516,7 +515,7 @@ def add_demo_example(
     return entry
 
 
-def _add_demo_example_main() -> None:
+def _add_demo_example_main(argv: list[str] | None = None) -> None:
     """Parse arguments and add a real output to the repository demo directory."""
     parser = argparse.ArgumentParser(description="Add a real demo example to data/demo/.")
     parser.add_argument("--melody", required=True, help="Melody MIDI file")
@@ -524,7 +523,7 @@ def _add_demo_example_main() -> None:
     parser.add_argument("--style", required=True, choices=["baroque", "romantic"])
     parser.add_argument("--wav", default=None, help="Optional rendered WAV file")
     parser.add_argument("--note", required=True, help="Provenance note (date, seed, adapter, hardware)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     try:
         entry = add_demo_example(
@@ -544,4 +543,3 @@ def _add_demo_example_main() -> None:
     if entry["output_wav"]:
         print(f"  wav:     {entry['output_wav']}")
     print(f"  added_note_count: {entry['added_note_count']}")
-

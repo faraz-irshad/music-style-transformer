@@ -12,7 +12,6 @@ from .midi import PrettyMidiCodec
 from .midi import Style
 from .midi import UnsupportedStyleError
 from .midi import ValidationService
-from .midi import WavRenderResult
 from collections import Counter
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -21,18 +20,17 @@ from tempfile import TemporaryDirectory
 from typing import Any
 from typing import Iterator
 from typing import Protocol
-from typing import TYPE_CHECKING
 import argparse
 import csv
 import inspect
 import json
 import math
 import os
+import pretty_midi
 import tempfile
 import yaml
 
 
-# Source: src/accompaniment/application/ports/generator.py
 class AccompanimentGenerator(Protocol):
     """Generate a complete note sequence for a melody and style."""
 
@@ -61,7 +59,6 @@ class ScriptedGenerator:
         ]
 
 
-# Source: src/accompaniment/application/services/generation_service.py
 class GenerationService:
     """Run one generator through shared validation and audio rendering."""
 
@@ -123,7 +120,6 @@ class GenerationService:
         )
 
 
-# Source: src/accompaniment/infrastructure/ml/adapter_paths.py
 def _resolve_adapter_path(
     drive_dir: str | Path,
     experiment_root: str | Path,
@@ -133,7 +129,6 @@ def _resolve_adapter_path(
     return _resolve_adapter_path(drive_dir, experiment_root, style)
 
 
-# Source: src/accompaniment/infrastructure/ml/amt_generator.py
 class AmtGenerator:
     """Run the established base-AMT generation function with injected state."""
 
@@ -176,11 +171,9 @@ class AmtGenerator:
         ]
 
 
-# Source: src/accompaniment/infrastructure/ml/anticipation_compat.py
 __all__ = ["generate_conditioned"]
 
 
-# Source: src/accompaniment/infrastructure/ml/local_lora_generator.py
 class LocalLoraGenerator:
     """Run the established local inference workflow for a selected adapter."""
 
@@ -209,7 +202,6 @@ class LocalLoraGenerator:
             return self.codec.decode(output_path.read_bytes()).notes
 
 
-# Source: src/accompaniment/infrastructure/ml/lora_generator.py
 class LoraGenerator:
     """Run existing LoRA generation using an already prepared style model."""
 
@@ -258,17 +250,14 @@ class LoraGenerator:
         ]
 
 
-# Source: src/accompaniment/infrastructure/ml/model_loader.py
 def assert_no_lora(model: Any, label: str) -> None:
     """Reject a model containing LoRA modules where the base is required."""
     _assert_no_lora(model, label)
 
 
-# Source: src/accompaniment/infrastructure/ml/sampling.py
 __all__ = ["constrained_sampling"]
 
 
-# Source: src/accompaniment/infrastructure/ml/token_codec.py
 class TokenCodec:
     """Convert melody notes and Anticipation event tokens."""
 
@@ -290,7 +279,6 @@ class TokenCodec:
         return events_to_pretty_midi(events)
 
 
-# Source: src/accompaniment/infrastructure/replay/replay_generator.py
 class ReplayGenerator:
     """Replay only outputs explicitly indexed for a known melody and style."""
 
@@ -316,7 +304,7 @@ class ReplayGenerator:
         if not manifest_path.is_file() or not self.has_examples:
             raise GenerationError(
                 "No demo examples yet. "
-                "Run scripts/add_demo_example.py to add real outputs."
+                "Run accompaniment-generate add-demo-example to add real outputs."
             )
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -350,11 +338,6 @@ def _melody_key(melody: Melody) -> str:
         ],
         separators=(",", ":"),
     )
-
-
-# Source: model/amt_utils.py
-if TYPE_CHECKING:
-    from .midi import Note as SNote
 
 
 # ---------------------------------------------------------------------------
@@ -496,14 +479,12 @@ def save_midi_file(pm_or_mido, path: str) -> None:
 
 
 
-# Source: model/generation/adapter_paths.py
 def resolve_adapter_path(drive_dir: str | Path, experiment_root: str | Path, style: str) -> Path:
     new_path = Path(experiment_root) / f"adapter_{style}" / "final"
     legacy_path = Path(drive_dir) / f"adapter_{style}" / "final"
     return new_path if new_path.exists() else legacy_path
 
 
-# Source: model/generation/anticipation_compat.py
 def generate_conditioned(
     model,
     start_time: float,
@@ -529,8 +510,6 @@ def generate_conditioned(
         ATIME_OFFSET,
         AUTOREGRESS,
         CONTROL_OFFSET,
-        DUR_OFFSET,
-        NOTE_OFFSET,
         TIME_OFFSET,
     )
     from anticipation.sample import add_token
@@ -631,7 +610,6 @@ def generate_conditioned(
     return ops.sort(ops.unpad(events) + future)
 
 
-# Source: model/generation/generate.py
 STYLES = ("baroque", "romantic")
 
 
@@ -845,7 +823,7 @@ def generate_layer_a(
 ) -> "pretty_midi.PrettyMIDI":
     """Layer A scripted: rule-based, NOT a learned model."""
     from .layer_a import generate_accompaniment, notes_to_midi
-    import tempfile, pretty_midi, os
+    import tempfile, os
     acc = generate_accompaniment(melody_notes, style, seed=seed)
     tmp = tempfile.NamedTemporaryFile(suffix=".mid", delete=False)
     tmp.close()
@@ -959,7 +937,6 @@ class GenerationLog:
         return len(self.rows)
 
 
-# Source: model/generation/local_inference.py
 def load_json_melody(path: str | Path) -> list[tuple[float, float, int]]:
     """Load JSON note triples as validated (start, end, pitch) tuples."""
     with Path(path).open(encoding="utf-8") as source:
@@ -1179,7 +1156,6 @@ if __name__ == "__main__":
     _local_inference_main()
 
 
-# Source: model/generation/sampling.py
 def _argument(
     function, args: tuple, kwargs: dict, name: str, position: int
 ):

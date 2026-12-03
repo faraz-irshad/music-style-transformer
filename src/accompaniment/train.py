@@ -8,17 +8,14 @@ from pathlib import Path
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
-from sklearn.model_selection import GroupShuffleSplit
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 import argparse, hashlib, json, math, os, pickle, random, tempfile, time
-import argparse, json, pickle
 import numpy as np
 import pandas as pd
 import yaml
 
 
-# Source: src/accompaniment/research/training/experiment.py
 def new_experiment_root(training_config: dict, drive_dir: str) -> Path:
     configured = training_config.get("experiment_dir")
     if configured:
@@ -41,7 +38,6 @@ def prepare_new_adapter_dir(experiment_root: Path, style: str) -> Path:
     return path
 
 
-# Source: src/accompaniment/research/training/sequence.py
 CACHE_SCHEMA = "anticipatory-sequence-v9"
 SEQUENCE_POLICY = "anticipation-v1-context-bounded-generation-history"
 INVALID_WINDOW_POLICY = "fail-on-any-window-error-empty-or-all-masked-v1"
@@ -280,7 +276,6 @@ def token_weighted_loss_weights(token_counts: list[int]) -> list[float]:
     return [count / total for count in token_counts]
 
 
-# Source: src/accompaniment/research/training/train_classifier.py
 # ---------------------------------------------------------------------------
 # Load windows from manifest
 # ---------------------------------------------------------------------------
@@ -462,7 +457,6 @@ if __name__ == "__main__":
     _train_classifier_main(args.config)
 
 
-# Source: src/accompaniment/research/training/train_lora.py
 # ---------------------------------------------------------------------------
 # Data loading and tokenisation
 # ---------------------------------------------------------------------------
@@ -2099,7 +2093,7 @@ def _check_skyline_dominance(model, windows, control_offset, seq_len, device):
         from .data import skyline
         from .midi import Note as FNote
         from .data import skyline_dominance
-        from .neural import write_notes_to_midi, notes_to_events, events_to_pretty_midi
+        from .neural import notes_to_events, events_to_pretty_midi
         from .neural import constrained_sampling
         from .neural import generate_conditioned
 
@@ -2211,7 +2205,6 @@ if __name__ == "__main__":
     _train_lora_main()
 
 
-# Source: src/accompaniment/interface/cli/train.py
 def main() -> None:
     """Run the established LoRA training command."""
     _train_lora_main()

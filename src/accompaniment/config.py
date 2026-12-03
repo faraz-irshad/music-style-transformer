@@ -6,7 +6,6 @@ from typing import Any
 import yaml
 
 
-# Source: src/accompaniment/infrastructure/config.py
 @dataclass(frozen=True)
 class RenderingSettings:
     """Audio-rendering options from the project configuration."""
