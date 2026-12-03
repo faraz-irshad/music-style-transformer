@@ -1,16 +1,22 @@
+import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import {
   Alert,
   Box,
   Button,
-  FileInput,
   Group,
   Paper,
-  SegmentedControl,
   Stack,
   Text,
   Title,
 } from '@mantine/core';
-import { IconAlertCircle, IconMusic, IconPlayerPlay, IconUpload } from '@tabler/icons-react';
+import {
+  IconAlertCircle,
+  IconArrowRight,
+  IconMusic,
+  IconPiano,
+  IconUpload,
+  IconX,
+} from '@tabler/icons-react';
 import { useFlowStore } from '../store/flow';
 
 const formatSize = (bytes: number) =>
@@ -27,18 +33,35 @@ export function UploadPage() {
   const setStyle = useFlowStore((state) => state.setStyle);
   const generate = useFlowStore((state) => state.generate);
   const demoUnavailable = health.mode === 'demo' && health.demoReady === false;
+  const [dragging, setDragging] = useState(false);
+  const styleGroupRef = useRef<HTMLDivElement>(null);
+
+  const chooseDroppedFile = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    if (!submitting) setFile(event.dataTransfer.files[0] ?? null);
+  };
+
+  const onStyleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    const nextStyle = style === 'baroque' ? 'romantic' : 'baroque';
+    setStyle(nextStyle);
+    styleGroupRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-style="${nextStyle}"]`)
+      ?.focus();
+  };
 
   return (
-    <Stack gap="xl">
+    <Stack gap="xl" className="stagger">
       <Box>
-        <Text className="eyebrow">LOCAL INFERENCE · CPU</Text>
+        <Text className="eyebrow">YOUR MELODY, REIMAGINED</Text>
         <Title order={1} mt={8} className="page-title">
-          Create a piano accompaniment
+          Create a <span className="gradient-text">piano accompaniment</span>
         </Title>
-        <Text c="dimmed" mt="sm" maw={680}>
-          Keep your melody, choose a trained style adapter, and generate a
-          new piano arrangement locally. CPU generation can take a few
-          minutes; this page stays available while it runs.
+        <Text c="dimmed" mt="sm" maw={640} className="hero-subline">
+          Your melody stays yours. Choose a musical era and let a new piano
+          accompaniment take shape.
         </Text>
       </Box>
 
@@ -73,30 +96,60 @@ export function UploadPage() {
                 <Text size="sm" c="dimmed">Upload a single melody as a MIDI file.</Text>
               </Box>
             </Group>
-            <FileInput
-              label="Melody MIDI file"
-              description="Accepted: .mid or .midi · Up to 20 MiB · Up to 90 seconds"
-              placeholder="Choose a MIDI file"
-              accept=".mid,.midi,audio/midi,audio/x-midi"
-              value={file}
-              onChange={setFile}
-              clearable
-              leftSection={<IconUpload size={17} />}
-              aria-label="Upload melody MIDI file"
-              disabled={submitting}
-            />
+            <label
+              className={`dropzone${dragging ? ' is-dragging' : ''}${submitting ? ' is-disabled' : ''}`}
+              onDragOver={(event) => {
+                event.preventDefault();
+                if (!submitting) setDragging(true);
+              }}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setDragging(false);
+                }
+              }}
+              onDrop={chooseDroppedFile}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  event.currentTarget.querySelector('input')?.click();
+                }
+              }}
+              tabIndex={submitting ? -1 : 0}
+              aria-label="Choose or drop a melody MIDI file"
+            >
+              <input
+                className="visually-hidden"
+                type="file"
+                accept=".mid,.midi"
+                aria-label="Upload melody MIDI file"
+                disabled={submitting}
+                tabIndex={-1}
+                onChange={(event) => {
+                  setFile(event.currentTarget.files?.[0] ?? null);
+                  event.currentTarget.value = '';
+                }}
+              />
+              <span className="dropzone-icon"><IconUpload size={23} /></span>
+              <span className="dropzone-title">
+                {file ? 'Choose a different melody' : 'Drop your MIDI file here'}
+              </span>
+              <span className="dropzone-copy">or browse files · .mid or .midi · up to 20 MiB</span>
+            </label>
             {file && (
-              <Paper className="file-summary" mt="md" p="sm" radius="md">
-                <Group justify="space-between" wrap="wrap" gap="xs">
-                  <Group gap="xs" wrap="nowrap">
-                    <IconMusic size={18} aria-hidden="true" />
-                    <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
-                      {file.name}
-                    </Text>
-                  </Group>
-                  <Text size="xs" c="dimmed">{formatSize(file.size)}</Text>
-                </Group>
-              </Paper>
+              <div className="file-chip">
+                <IconMusic size={19} aria-hidden="true" />
+                <span className="file-chip-name">{file.name}</span>
+                <span className="file-chip-size">{formatSize(file.size)}</span>
+                <button
+                  type="button"
+                  className="icon-button file-remove"
+                  aria-label={`Remove ${file.name}`}
+                  disabled={submitting}
+                  onClick={() => setFile(null)}
+                >
+                  <IconX size={17} />
+                </button>
+              </div>
             )}
           </section>
 
@@ -110,28 +163,48 @@ export function UploadPage() {
                 </Text>
               </Box>
             </Group>
-            <SegmentedControl
-              fullWidth
-              value={style}
-              onChange={(value) => setStyle(value as 'baroque' | 'romantic')}
-              data={[
-                { label: 'Baroque', value: 'baroque' },
-                { label: 'Romantic', value: 'romantic' },
-              ]}
-              aria-label="Choose accompaniment style"
-              disabled={submitting}
-              className="style-selector"
-            />
+            <div className="style-cards" role="radiogroup" aria-label="Choose accompaniment style" ref={styleGroupRef}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={style === 'baroque'}
+                tabIndex={style === 'baroque' ? 0 : -1}
+                data-style="baroque"
+                className={`style-card${style === 'baroque' ? ' is-selected' : ''}`}
+                disabled={submitting}
+                onClick={() => setStyle('baroque')}
+                onKeyDown={onStyleKeyDown}
+              >
+                <IconMusic size={23} aria-hidden="true" />
+                <span className="style-card-title">Baroque</span>
+                <span className="style-card-composers">Bach · Scarlatti · Handel</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={style === 'romantic'}
+                tabIndex={style === 'romantic' ? 0 : -1}
+                data-style="romantic"
+                className={`style-card${style === 'romantic' ? ' is-selected' : ''}`}
+                disabled={submitting}
+                onClick={() => setStyle('romantic')}
+                onKeyDown={onStyleKeyDown}
+              >
+                <IconPiano size={23} aria-hidden="true" />
+                <span className="style-card-title">Romantic</span>
+                <span className="style-card-composers">Chopin · Liszt</span>
+              </button>
+            </div>
           </section>
 
           <Group justify="space-between" align="center" wrap="wrap" gap="md">
             <Text size="sm" c="dimmed" maw={390}>
-              Previewing and changing style do not run the model. Generation
-              starts only when you choose Generate.
+              A fresh arrangement, shaped around your melody.
             </Text>
             <Button
               size="md"
-              leftSection={<IconPlayerPlay size={18} />}
+              rightSection={<IconArrowRight size={19} />}
+              className="generate-button"
               onClick={() => void generate()}
               disabled={
                 !file

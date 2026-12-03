@@ -27,11 +27,15 @@ export function App() {
   }[phase];
 
   return (
-    <MantineProvider theme={theme} defaultColorScheme="light">
+    <MantineProvider theme={theme} defaultColorScheme="auto">
       <Box className="app-shell">
         <Header />
         <Container size="md" py={{ base: 28, sm: 48 }}>
-          {page}
+          <div className="page-container">
+            <div key={phase} className="page-enter">
+              {page}
+            </div>
+          </div>
         </Container>
       </Box>
     </MantineProvider>

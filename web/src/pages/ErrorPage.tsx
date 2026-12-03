@@ -1,5 +1,5 @@
-import { Alert, Button, Group, Stack, Text, Title } from '@mantine/core';
-import { IconAlertCircle, IconDownload } from '@tabler/icons-react';
+import { Box, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
+import { IconAlertCircle, IconDownload, IconX } from '@tabler/icons-react';
 import { useFlowStore } from '../store/flow';
 
 const hints = {
@@ -18,20 +18,21 @@ export function ErrorPage() {
   if (!error) return null;
 
   return (
-    <Stack gap="xl">
-      <Title order={1} className="page-title">Generation error</Title>
-      <Alert
-        color="red"
-        icon={<IconAlertCircle size={18} />}
-        title={error.title}
-        role="alert"
-      >
-        <Text>{error.reason}</Text>
-        <Text size="sm" mt="xs">{hints[error.kind]}</Text>
-      </Alert>
+    <Stack gap="xl" className="stagger">
+      <Paper className="error-card" p={{ base: 'lg', sm: 'xl' }} role="alert">
+        <span className="error-icon" aria-hidden="true"><IconAlertCircle size={28} /></span>
+        <Box>
+          <Text className="eyebrow">LET’S TRY THAT AGAIN</Text>
+          <Title order={1} mt="xs" className="page-title">{error.title}</Title>
+          <Text mt="sm">{error.reason}</Text>
+          <Text size="sm" c="dimmed" mt="sm">{hints[error.kind]}</Text>
+        </Box>
+      </Paper>
       <Group gap="sm">
         <Button onClick={tryAgain}>Try again</Button>
-        <Button variant="default" onClick={closeApp}>Close app</Button>
+        <Button variant="subtle" color="gray" onClick={closeApp} leftSection={<IconX size={17} />}>
+          Close app
+        </Button>
         {error.midiUrl && (
           <Button
             component="a"
