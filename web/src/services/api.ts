@@ -44,9 +44,18 @@ async function responseError(response: Response): Promise<Error> {
   return new ServiceRequestError(detail, response.status);
 }
 
-export async function checkInferenceService(): Promise<void> {
+export async function getServiceHealth(): Promise<{
+  status: string;
+  mode: string;
+  demo_ready: boolean | null;
+}> {
   const response = await fetch('/api/health');
   if (!response.ok) throw await responseError(response);
+  return response.json() as Promise<{
+    status: string;
+    mode: string;
+    demo_ready: boolean | null;
+  }>;
 }
 
 export async function submitGeneration(

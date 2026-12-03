@@ -1,0 +1,20 @@
+{
+  "[[0.0,0.6,60],[0.6,1.2,60],[1.2,1.7999999999999998,67],[1.7999999999999998,2.4,67],[2.4,3.0,69],[3.0,3.5999999999999996,69],[3.5999999999999996,4.8,67],[4.8,5.3999999999999995,65],[5.3999999999999995,6.0,65],[6.0,6.6,64],[6.6,7.199999999999999,64],[7.199999999999999,7.8,62],[7.8,8.4,62],[8.4,9.6,60]]": {
+    "baroque": {
+      "melody_file": "melody_70e1704b.mid",
+      "output_midi": "baroque_70e1704b.mid",
+      "output_wav": null,
+      "provenance": "Colab GPU run, seed 42, adapter_baroque/final",
+      "added_note_count": 50,
+      "melody_notes_preserved": 14
+    },
+    "romantic": {
+      "melody_file": "melody_1cfb6dfe.mid",
+      "output_midi": "romantic_1cfb6dfe.mid",
+      "output_wav": null,
+      "provenance": "Colab GPU run, seed 42, adapter_romantic/final",
+      "added_note_count": 36,
+      "melody_notes_preserved": 14
+    }
+  }
+}
