@@ -30,9 +30,9 @@ dev = ["httpx", "pytest"]
 web = ["fastapi", "uvicorn"]
 
 [project.scripts]
-accompaniment-generate = "accompaniment.interface.cli.generate:main"
-accompaniment-train = "accompaniment.interface.cli.train:main"
-accompaniment-evaluate = "accompaniment.interface.cli.evaluate:main"
+accompaniment-generate = "accompaniment.generate:main"
+accompaniment-train = "accompaniment.train:main"
+accompaniment-evaluate = "accompaniment.evaluate:main"
 
 [tool.setuptools.package-dir]
 "" = "src"
