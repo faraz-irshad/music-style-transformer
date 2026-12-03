@@ -106,3 +106,11 @@ artifacts/adapter_*/
 # Audio outputs; demo fixtures may be tracked
 *.wav
 !data/demo/**/*.wav
+
+__pycache__/
+.pytest_cache/
+.venv/
+.venv-inference/
+artifacts/
+results/
+.env
