@@ -78,10 +78,26 @@ done
 DEMO_DIR="$REPO_ROOT/data/demo"
 MANIFEST="$DEMO_DIR/manifest.json"
 if [ -f "$MANIFEST" ]; then
-    COUNT=$(python3 -c "import json; d=json.load(open('$MANIFEST')); print(len(d))" 2>/dev/null || echo "?")
-    ok "demo manifest: $COUNT example(s)"
+    if [ -x "$VENV/bin/python" ]; then
+        COUNT=$("$VENV/bin/python" -c '
+import json, sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+print(sum(
+    1 for styles in data.values() if isinstance(styles, dict)
+    for entry in styles.values()
+    if isinstance(entry, (str, dict))
+))
+' "$MANIFEST" 2>/dev/null || echo 0)
+    else
+        COUNT=0
+    fi
+    if [[ "$COUNT" =~ ^[0-9]+$ ]] && [ "$COUNT" -gt 0 ]; then
+        ok "demo manifest: $COUNT example(s)"
+    else
+        warn "No demo examples yet — add genuine output with scripts/add_demo_example.py"
+    fi
 else
-    warn "data/demo/manifest.json not found — demo mode will show 'No demo examples yet'"
+    warn "No demo examples yet — add genuine output with scripts/add_demo_example.py"
 fi
 
 [[ $QUIET -eq 0 ]] && echo ""

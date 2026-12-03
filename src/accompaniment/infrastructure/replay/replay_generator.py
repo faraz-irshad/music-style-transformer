@@ -38,11 +38,16 @@ class ReplayGenerator:
         try:
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             melody_key = _melody_key(melody)
-            relative_path = manifest[melody_key][style.value]
+            entry = manifest[melody_key][style.value]
         except (KeyError, TypeError, ValueError) as error:
             raise GenerationError(
                 "No saved real output exists for this melody and style."
             ) from error
+        relative_path = (
+            entry.get("output_midi") if isinstance(entry, dict) else entry
+        )
+        if not isinstance(relative_path, str) or not relative_path:
+            raise GenerationError("Demo manifest has no valid output MIDI path.")
         output_path = (self.demo_root / relative_path).resolve()
         if self.demo_root.resolve() not in output_path.parents:
             raise GenerationError("Demo manifest points outside its fixture directory.")

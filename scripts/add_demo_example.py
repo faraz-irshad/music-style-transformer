@@ -19,6 +19,7 @@ import json
 import shutil
 import sys
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
@@ -26,6 +27,7 @@ sys.path.insert(0, str(REPO_ROOT / "src"))
 from accompaniment.application.services.validation_service import ValidationService
 from accompaniment.infrastructure.midi.pretty_midi_codec import PrettyMidiCodec
 from accompaniment.domain.melody import Melody
+from accompaniment.domain.style import Style
 
 
 def _melody_key(melody: Melody) -> str:
@@ -39,7 +41,84 @@ def _file_hash(path: Path) -> str:
     return hashlib.sha1(path.read_bytes()).hexdigest()[:8]
 
 
+def add_demo_example(
+    melody_path: str | Path,
+    output_path: str | Path,
+    style: Style,
+    provenance: str,
+    demo_dir: str | Path,
+    wav_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Validate and copy one genuine accompaniment into a demo directory."""
+    melody_source = Path(melody_path).resolve()
+    output_source = Path(output_path).resolve()
+    wav_source = Path(wav_path).resolve() if wav_path is not None else None
+
+    for source in (melody_source, output_source, wav_source):
+        if source is not None and not source.is_file():
+            raise FileNotFoundError(f"File not found: {source}")
+
+    codec = PrettyMidiCodec()
+    melody = Melody(codec.decode(melody_source.read_bytes()).notes)
+    generated_notes = codec.decode(output_source.read_bytes()).notes
+
+    report, _ = ValidationService().validate_and_partition(melody, generated_notes)
+    if report.added_note_count == 0:
+        raise ValueError(
+            "Rejected: output has 0 accompaniment notes "
+            f"(melody_preserved={report.melody_notes_preserved}/"
+            f"{report.melody_notes_expected}). Only add real generated outputs."
+        )
+
+    target_dir = Path(demo_dir).resolve()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    tag = _file_hash(output_source)
+    melody_name = f"melody_{tag}.mid"
+    output_name = f"{style.value}_{tag}.mid"
+    wav_name = f"{style.value}_{tag}.wav" if wav_source else None
+    destinations = [target_dir / melody_name, target_dir / output_name]
+    if wav_name is not None:
+        destinations.append(target_dir / wav_name)
+    existing = [path for path in destinations if path.exists()]
+    if existing:
+        raise FileExistsError(
+            "Destination already exists: "
+            + ", ".join(str(path) for path in existing)
+        )
+
+    manifest_path = target_dir / "manifest.json"
+    manifest: dict[str, Any] = {}
+    if manifest_path.is_file():
+        loaded: Any = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(loaded, dict):
+            raise ValueError(f"Demo manifest must be a JSON object: {manifest_path}")
+        manifest = loaded
+
+    key = _melody_key(melody)
+    if key not in manifest:
+        manifest[key] = {}
+    if not isinstance(manifest[key], dict):
+        raise ValueError(f"Demo manifest melody entry must be an object: {key}")
+    entry: dict[str, Any] = {
+        "melody_file": melody_name,
+        "output_midi": output_name,
+        "output_wav": wav_name,
+        "provenance": provenance,
+        "added_note_count": report.added_note_count,
+        "melody_notes_preserved": report.melody_notes_preserved,
+    }
+    manifest[key][style.value] = entry
+
+    shutil.copy2(melody_source, destinations[0])
+    shutil.copy2(output_source, destinations[1])
+    if wav_source is not None and wav_name is not None:
+        shutil.copy2(wav_source, target_dir / wav_name)
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return entry
+
+
 def main() -> None:
+    """Parse arguments and add a real output to the repository demo directory."""
     parser = argparse.ArgumentParser(description="Add a real demo example to data/demo/.")
     parser.add_argument("--melody", required=True, help="Melody MIDI file")
     parser.add_argument("--output", required=True, help="Generated output MIDI file")
@@ -48,72 +127,24 @@ def main() -> None:
     parser.add_argument("--note", required=True, help="Provenance note (date, seed, adapter, hardware)")
     args = parser.parse_args()
 
-    melody_path = Path(args.melody).resolve()
-    output_path = Path(args.output).resolve()
-    wav_path = Path(args.wav).resolve() if args.wav else None
-
-    for p in [melody_path, output_path]:
-        if not p.is_file():
-            sys.exit(f"File not found: {p}")
-    if wav_path and not wav_path.is_file():
-        sys.exit(f"WAV file not found: {wav_path}")
-
-    codec = PrettyMidiCodec()
-    melody = Melody(codec.decode(melody_path.read_bytes()).notes)
-    generated_notes = codec.decode(output_path.read_bytes()).notes
-
-    report, _ = ValidationService().validate_and_partition(melody, generated_notes)
-    if report.added_note_count == 0:
-        sys.exit(
-            f"Rejected: output has 0 accompaniment notes "
-            f"(melody_preserved={report.melody_notes_preserved}/{report.melody_notes_expected}). "
-            "Only add real generated outputs."
+    try:
+        entry = add_demo_example(
+            args.melody,
+            args.output,
+            Style(args.style),
+            args.note,
+            REPO_ROOT / "data" / "demo",
+            args.wav,
         )
+    except (FileNotFoundError, FileExistsError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
 
-    demo_dir = REPO_ROOT / "data" / "demo"
-    demo_dir.mkdir(parents=True, exist_ok=True)
-
-    tag = _file_hash(output_path)
-    dest_melody = demo_dir / f"melody_{tag}.mid"
-    dest_output = demo_dir / f"{args.style}_{tag}.mid"
-    dest_wav: Path | None = None
-
-    for src, dst in [(melody_path, dest_melody), (output_path, dest_output)]:
-        if dst.exists():
-            sys.exit(f"Destination already exists: {dst}. Remove it first.")
-    shutil.copy2(melody_path, dest_melody)
-    shutil.copy2(output_path, dest_output)
-    if wav_path:
-        dest_wav = demo_dir / f"{args.style}_{tag}.wav"
-        if dest_wav.exists():
-            sys.exit(f"Destination already exists: {dest_wav}. Remove it first.")
-        shutil.copy2(wav_path, dest_wav)
-
-    manifest_path = demo_dir / "manifest.json"
-    manifest: dict = {}
-    if manifest_path.is_file():
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-
-    key = _melody_key(melody)
-    if key not in manifest:
-        manifest[key] = {}
-    manifest[key][args.style] = {
-        "melody_file": dest_melody.name,
-        "output_midi": dest_output.name,
-        "output_wav": dest_wav.name if dest_wav else None,
-        "provenance": args.note,
-        "added_note_count": report.added_note_count,
-        "melody_notes_preserved": report.melody_notes_preserved,
-    }
-    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-
-    print(f"Added {args.style} example to data/demo/")
-    print(f"  melody:  {dest_melody.name}")
-    print(f"  output:  {dest_output.name}")
-    if dest_wav:
-        print(f"  wav:     {dest_wav.name}")
-    print(f"  added_note_count: {report.added_note_count}")
-    print(f"  manifest entries: {sum(len(v) for v in manifest.values())}")
+    print("Added {} example to data/demo/".format(args.style))
+    print(f"  melody:  {entry['melody_file']}")
+    print(f"  output:  {entry['output_midi']}")
+    if entry["output_wav"]:
+        print(f"  wav:     {entry['output_wav']}")
+    print(f"  added_note_count: {entry['added_note_count']}")
 
 
 if __name__ == "__main__":

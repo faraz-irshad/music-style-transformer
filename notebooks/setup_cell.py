@@ -26,4 +26,7 @@ run("pip install -q --no-deps "
 # 4. MIDI / audio / ML utilities
 run("pip install -q mido==1.2.10 pretty_midi scipy scikit-learn pyyaml")
 
+# 5. Install the project and its CLI entry points.
+run("pip install -q -e '.[ml]'")
+
 print("Setup complete.")
