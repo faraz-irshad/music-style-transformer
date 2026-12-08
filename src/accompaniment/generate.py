@@ -335,6 +335,7 @@ def _run_lora_adapters(
     device: str,
 ) -> int:
     """Load each LoRA adapter once and use the shared generation service."""
+    wav_count = 0
     import torch
     from peft import PeftModel
 
