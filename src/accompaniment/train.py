@@ -91,18 +91,18 @@ def pad_event_groups(
     output: list[int] = []
     previous_time = settings.time_offset
     absolute_end = settings.time_offset + end_time
-    for time, duration, note in groups:
+    for onset, duration, note in groups:
         if note >= settings.control_offset:
             raise ValueError("ops.pad-compatible padding accepts events, not controls")
-        while time > previous_time + settings.padding_density:
+        while onset > previous_time + settings.padding_density:
             previous_time += settings.padding_density
             output.extend((
                 previous_time,
                 settings.duration_offset,
                 settings.rest_token,
             ))
-        output.extend((time, duration, note))
-        previous_time = time
+        output.extend((onset, duration, note))
+        previous_time = onset
     while absolute_end > previous_time + settings.padding_density:
         previous_time += settings.padding_density
         output.extend((
@@ -154,8 +154,8 @@ def _translate_groups(
         return []
     minimum = min(_decode_group_time(group, settings) for group in groups)
     translated = []
-    for time, duration, note in groups:
-        translated.append((time - minimum, duration, note))
+    for onset, duration, note in groups:
+        translated.append((onset - minimum, duration, note))
     return translated
 
 
@@ -195,7 +195,6 @@ def chunk_sequence(
             first_target_position + target_capacity, len(target_indices)
         )
         while True:
-            last_target_position = chosen_end - 1
             first_target_index = target_indices[first_target_position]
             core_end = (
                 len(groups)
