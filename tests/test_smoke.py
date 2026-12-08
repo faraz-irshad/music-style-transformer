@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 from accompaniment import api
 from accompaniment.midi import Melody, Note, PrettyMidiCodec
 
-
 MODULES = (
     "config",
     "midi",

@@ -1,12 +1,28 @@
 """CONTROLLER: HTTP API, queue, and demo replay wiring."""
 
+import os
+import re
+import threading
+import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from copy import copy
+from dataclasses import dataclass
+from pathlib import Path
+from queue import Full, Queue
+from urllib.parse import unquote
+
+from fastapi import APIRouter, FastAPI, Header, Request
+from fastapi.responses import JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
 from .config import Settings
 from .midi import (
+    MAX_UPLOAD_BYTES,
     FluidSynthRenderer,
     GenerationQueueFullError,
     GenerationResult,
     InputPreview,
-    MAX_UPLOAD_BYTES,
     Melody,
     NumpyRenderer,
     PrettyMidiCodec,
@@ -16,20 +32,6 @@ from .midi import (
     ValidationService,
 )
 from .neural import GenerationService, LocalLoraGenerator, ReplayGenerator
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-from copy import copy
-from dataclasses import dataclass
-from fastapi import APIRouter, FastAPI, Header, Request
-from fastapi.responses import JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
-from pathlib import Path
-from queue import Full, Queue
-from urllib.parse import unquote
-import os
-import re
-import threading
-import uuid
 
 
 @dataclass

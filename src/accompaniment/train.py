@@ -1,19 +1,30 @@
 """PIPELINE: Training sequences and LoRA training workflows."""
 
 from __future__ import annotations
-from .data import extract_all, split_skyline
-from .midi import Note
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import pickle
+import random
+import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
-import argparse, hashlib, json, math, os, pickle, random, tempfile, time
-import numpy as np
-import pandas as pd
-import yaml
+
+from .data import extract_all, split_skyline
+from .midi import Note
 
 
 def new_experiment_root(training_config: dict, drive_dir: str) -> Path:
@@ -539,6 +550,7 @@ def _sequence_settings(control_offset: int) -> SequenceSettings:
 
 def _events_for_notes(notes) -> list[int]:
     from anticipation.convert import midi_to_events
+
     from .neural import write_notes_to_midi
 
     with tempfile.NamedTemporaryFile(suffix=".mid", delete=False) as handle:
@@ -563,8 +575,9 @@ def _tokenise_window_with_stats(
 ) -> tuple[list[tuple[list[int], list[int], list[int]]], dict]:
     """Tokenise targets with controls visible at the same sampler time as inference."""
     from anticipation.vocab import ANTICIPATE, AUTOREGRESS
-    from .midi import Note as SNote
+
     from .data import skyline
+    from .midi import Note as SNote
 
     if mode not in ("mixed", "unconditional", "conditioned"):
         raise ValueError(f"unknown tokenisation mode: {mode}")
@@ -1383,8 +1396,9 @@ def _sha256_file(path: Path) -> str:
 
 def load_base_model(model_name: str, device: str):
     """Load the base model in fp16. Falls back to GPT2LMHeadModel if needed."""
-    import torch
     import traceback
+
+    import torch
 
     try:
         from transformers import AutoModelForCausalLM
@@ -1663,10 +1677,10 @@ def train(
     smoke_test: bool = False,
     config_path: str | None = None,
 ) -> None:
-    import torch
-    from torch.cuda.amp import GradScaler, autocast
-    from peft import LoraConfig, get_peft_model
     import anticipation.vocab as acfg
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from torch.cuda.amp import GradScaler, autocast
 
     tcfg = cfg["training"]
     if dry_run and smoke_test:
@@ -2087,15 +2101,18 @@ def _check_skyline_dominance(model, windows, control_offset, seq_len, device):
     """
     print("Checking skyline dominance at step 50...")
     try:
-        import torch
         import pretty_midi
-        from .midi import Note as SNote
-        from .data import skyline
+        import torch
+
+        from .data import skyline, skyline_dominance
         from .midi import Note as FNote
-        from .data import skyline_dominance
-        from .neural import notes_to_events, events_to_pretty_midi
-        from .neural import constrained_sampling
-        from .neural import generate_conditioned
+        from .midi import Note as SNote
+        from .neural import (
+            constrained_sampling,
+            events_to_pretty_midi,
+            generate_conditioned,
+            notes_to_events,
+        )
 
         if not windows:
             print("  No validation windows for dominance check.")

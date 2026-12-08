@@ -1,13 +1,18 @@
 """PIPELINE: Evaluation metrics and classifier workflows."""
 
 from __future__ import annotations
-from .train import CACHE_SCHEMA, INVALID_WINDOW_POLICY, SEQUENCE_POLICY
-from pathlib import Path
+
 import argparse
-import hashlib, json, pickle
+import hashlib
+import json
+import pickle
+from pathlib import Path
+from typing import TYPE_CHECKING
+
 import numpy as np
 import yaml
-from typing import TYPE_CHECKING
+
+from .train import CACHE_SCHEMA, INVALID_WINDOW_POLICY, SEQUENCE_POLICY
 
 if TYPE_CHECKING:
     import torch
@@ -19,6 +24,7 @@ if TYPE_CHECKING:
 
 def load_notes(midi_path: str) -> list:
     import pretty_midi
+
     from .midi import Note
     pm = pretty_midi.PrettyMIDI(midi_path)
     notes = []
@@ -190,7 +196,13 @@ def compute_jsd_wasserstein(
     Compute JSD and 1-Wasserstein between generated and real distributions
     for: key-normalised pitch class, chord spread, log-IOI ratio, polyphony.
     """
-    from .data import texture_features, rhythm_features, jensen_shannon_divergence, wasserstein1, _tonic_pc
+    from .data import (
+        _tonic_pc,
+        jensen_shannon_divergence,
+        rhythm_features,
+        texture_features,
+        wasserstein1,
+    )
 
     def pc_hist(notes_list):
         hists = []
@@ -300,8 +312,15 @@ def _evaluation_main(config_path: str) -> None:
     baroque_idx = class_names.index("baroque")
     romantic_idx = class_names.index("romantic")
 
+    from .data import (
+        extract_all,
+        fourgram_repetition_rate,
+        melody_clash_rate,
+        pitch_class_entropy,
+        skyline_dominance,
+        split_skyline,
+    )
     from .midi import Note
-    from .data import extract_all, pitch_class_entropy, fourgram_repetition_rate, skyline_dominance, melody_clash_rate, split_skyline
 
     rows = []
     generated_note_cache: dict[str, list] = {}
@@ -668,6 +687,7 @@ def prepare_examples(
 ) -> list[dict]:
     """Prepare a stable, shared example set once for every model comparison."""
     import random
+
     from .train import _load_performance_notes, _tokenise_window
 
     rng = random.Random(42)
@@ -836,10 +856,11 @@ def _adapter_path(cfg: dict, style: str) -> Path:
 
 
 def _nll_main(config_path: str) -> None:
-    import torch
     import anticipation.vocab as acfg
-    from .train import _sequence_settings, load_windows
+    import torch
+
     from .neural import load_clean_base
+    from .train import _sequence_settings, load_windows
 
     with open(config_path) as f:
         cfg = yaml.safe_load(f)

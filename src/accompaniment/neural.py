@@ -1,34 +1,37 @@
 """MODEL: Anticipation and adapter-based neural inference."""
 
 from __future__ import annotations
-from .config import Settings
-from .midi import AudioRenderer
-from .midi import GenerationError
-from .midi import GenerationResult
-from .midi import Melody
-from .midi import MidiCodec
-from .midi import Note
-from .midi import PrettyMidiCodec
-from .midi import Style
-from .midi import UnsupportedStyleError
-from .midi import ValidationService
-from collections import Counter
-from collections.abc import Callable
-from contextlib import contextmanager
-from pathlib import Path
-from tempfile import TemporaryDirectory
-from typing import Any
-from typing import Iterator
-from typing import Protocol
+
 import argparse
 import csv
 import inspect
 import json
 import math
 import os
-import pretty_midi
 import tempfile
+from collections import Counter
+from collections.abc import Callable
+from contextlib import contextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any, Iterator, Protocol
+
+import pretty_midi
 import yaml
+
+from .config import Settings
+from .midi import (
+    AudioRenderer,
+    GenerationError,
+    GenerationResult,
+    Melody,
+    MidiCodec,
+    Note,
+    PrettyMidiCodec,
+    Style,
+    UnsupportedStyleError,
+    ValidationService,
+)
 
 
 class AccompanimentGenerator(Protocol):
@@ -456,7 +459,8 @@ def save_midi_file(pm_or_mido, path: str) -> None:
     Save a pretty_midi.PrettyMIDI or mido.MidiFile to disk.
     Uses .write() for PrettyMIDI and .save() for mido.
     """
-    import pretty_midi, mido
+    import mido
+    import pretty_midi
     if isinstance(pm_or_mido, pretty_midi.PrettyMIDI):
         pm_or_mido.write(path)
     elif isinstance(pm_or_mido, mido.MidiFile):
@@ -505,6 +509,7 @@ def generate_conditioned(
     """
     from anticipation import ops
     from anticipation.config import DELTA, TIME_RESOLUTION
+    from anticipation.sample import add_token
     from anticipation.vocab import (
         ANTICIPATE,
         ATIME_OFFSET,
@@ -512,7 +517,6 @@ def generate_conditioned(
         CONTROL_OFFSET,
         TIME_OFFSET,
     )
-    from anticipation.sample import add_token
 
     inputs = [] if inputs is None else list(inputs)
     controls = [] if controls is None else list(controls)
@@ -652,6 +656,7 @@ def save_melody_midi(melody_notes: list[tuple[float, float, int]], path: str) ->
 def load_clean_base(model_name: str, device: str, torch_dtype=None):
     """Load a fresh base model with no LoRA modules."""
     import traceback
+
     import torch
 
     if torch_dtype is None:
@@ -705,8 +710,7 @@ def _combine_and_slice(
     duration: float,
 ) -> list[int]:
     """Clip accompaniment and verify merged melody at 25/50 ms onset/duration tolerances."""
-    from anticipation import ops
-    from anticipation import vocab
+    from anticipation import ops, vocab
     from anticipation.config import TIME_RESOLUTION
 
     clipped_events = ops.clip(generated_events, 0, duration, seconds=True)
@@ -822,8 +826,10 @@ def generate_layer_a(
     seed: int,
 ) -> "pretty_midi.PrettyMIDI":
     """Layer A scripted: rule-based, NOT a learned model."""
+    import os
+    import tempfile
+
     from .layer_a import generate_accompaniment, notes_to_midi
-    import tempfile, os
     acc = generate_accompaniment(melody_notes, style, seed=seed)
     tmp = tempfile.NamedTemporaryFile(suffix=".mid", delete=False)
     tmp.close()

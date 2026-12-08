@@ -1,33 +1,44 @@
 """PIPELINE: Batch generation and demo fixture utilities."""
 
 from __future__ import annotations
-from .config import Settings
-from .midi import AudioRenderer
-from .midi import FluidSynthRenderer
-from .midi import Melody
-from .midi import Note
-from .midi import NumpyRenderer
-from .midi import PrettyMidiCodec
-from .midi import Style
-from .midi import ValidationService
-from .neural import AccompanimentGenerator, ScriptedGenerator
-from .neural import AmtGenerator
-from .neural import GenerationLog, _warn_if_sparse, load_clean_base, load_melody_notes, save_melody_midi
-from .neural import GenerationService
-from .neural import LoraGenerator
-from pathlib import Path
-from typing import Any
+
 import argparse
 import gc
 import hashlib
 import io
 import json
-import pretty_midi
 import shutil
 import sys
 import traceback
+from pathlib import Path
+from typing import Any
+
+import pretty_midi
 import yaml
 
+from .config import Settings
+from .midi import (
+    AudioRenderer,
+    FluidSynthRenderer,
+    Melody,
+    Note,
+    NumpyRenderer,
+    PrettyMidiCodec,
+    Style,
+    ValidationService,
+)
+from .neural import (
+    AccompanimentGenerator,
+    AmtGenerator,
+    GenerationLog,
+    GenerationService,
+    LoraGenerator,
+    ScriptedGenerator,
+    _warn_if_sparse,
+    load_clean_base,
+    load_melody_notes,
+    save_melody_midi,
+)
 
 STYLES = (Style.BAROQUE, Style.ROMANTIC)
 

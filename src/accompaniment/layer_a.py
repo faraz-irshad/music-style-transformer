@@ -1,13 +1,13 @@
 """MODEL: Deterministic rule-based accompaniment generation."""
 
 from __future__ import annotations
-from .midi import Note
-from .midi import Style
-from dataclasses import dataclass
-from typing import Literal
+
 import math
 import os
+from dataclasses import dataclass
+from typing import Literal
 
+from .midi import Note, Style
 
 _PITCH_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 

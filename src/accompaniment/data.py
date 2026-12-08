@@ -1,18 +1,22 @@
 """PIPELINE: Dataset preparation and melody feature extraction."""
 
 from __future__ import annotations
-from .midi import Note
-from pathlib import Path
-from sklearn.model_selection import GroupShuffleSplit
-from typing import Optional
-from typing import Sequence
-import argparse, json, os, random
+
+import argparse
+import json
 import math
+import os
+import random
+import zlib
+from pathlib import Path
+from typing import Optional, Sequence
+
 import numpy as np
 import pandas as pd
 import pretty_midi
-import zlib
+from sklearn.model_selection import GroupShuffleSplit
 
+from .midi import Note
 
 HAND_WRITTEN: dict[str, list[tuple[float, float, int]]] = {
     "twinkle": [
@@ -91,7 +95,7 @@ def _build_test_melodies_main(config_path: str) -> None:
     manifest_path = Path(dcfg["output_dir"]) / "manifest.csv"
     if not manifest_path.exists():
         print("manifest.csv not found — skipping MAESTRO test melodies")
-        print(f"Run data/filter_maestro.py first.")
+        print("Run data/filter_maestro.py first.")
         return
 
     manifest = pd.read_csv(manifest_path)

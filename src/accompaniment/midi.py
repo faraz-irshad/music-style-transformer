@@ -1,16 +1,16 @@
 """MODEL: MIDI parsing, validation, and audio rendering."""
 
+import io
+import math
+import os
+import uuid
 from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
-from typing import Protocol
-import io
-import os
-import math
+from typing import Any, Protocol
+
 import pretty_midi
-import uuid
 
 
 @dataclass
@@ -465,9 +465,10 @@ def _synthesise_audio_numpy(pm, sr: int):
     return audio
 
 def _write_wav(audio, path: str, sr: int) -> None:
+    import uuid
+
     import numpy as np
     import scipy.io.wavfile as wf
-    import uuid
 
     samples = np.asarray(audio, dtype=np.float64).reshape(-1)
     if samples.size == 0:

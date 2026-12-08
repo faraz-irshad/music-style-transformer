@@ -1,7 +1,6 @@
 import ast
 from pathlib import Path
 
-
 SOURCE_ROOT = Path(__file__).resolve().parents[1] / "src" / "accompaniment"
 MODEL = {"midi", "layer_a", "neural"}
 PIPELINE = {"data", "train", "generate", "evaluate"}
