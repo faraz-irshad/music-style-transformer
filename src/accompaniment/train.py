@@ -197,7 +197,6 @@ def chunk_sequence(
         while True:
             last_target_position = chosen_end - 1
             first_target_index = target_indices[first_target_position]
-            last_target_index = target_indices[last_target_position]
             core_end = (
                 len(groups)
                 if chosen_end == len(target_indices)

@@ -489,7 +489,6 @@ def piece_disjoint_split(
     more than one split. Ratios: 70/15/15.
     """
     work_ids = (df["canonical_composer"] + " | " + df["canonical_title"]).values
-    unique_works = np.unique(work_ids)
 
     # First split: 70% train, 30% temp
     gss1 = GroupShuffleSplit(n_splits=1, test_size=0.30, random_state=seed)
