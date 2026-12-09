@@ -215,9 +215,7 @@ class JobService:
 
     def _run_preview(self, preview_id: str, melody: Melody) -> None:
         """Render and store audio for one validated input preview."""
-        with self._lock:
-            preview = self._previews[preview_id]
-            preview.status = "rendering"
+        self._set_preview(preview_id, status="rendering")
         try:
             midi_data = self.generation_service.midi_codec.encode(melody)
             rendered = self.generation_service.renderer.render(midi_data)
@@ -252,6 +250,11 @@ class JobService:
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 WEB_DIST = Path(__file__).resolve().parents[2] / "web" / "dist"
+
+health_router = APIRouter()
+jobs_router = APIRouter()
+results_router = APIRouter()
+RANGE_PATTERN = re.compile(r"bytes=(\d*)-(\d*)")
 
 
 def _create_job_service() -> JobService:
@@ -315,8 +318,6 @@ def create_app() -> FastAPI:
     if WEB_DIST.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")
     return app
-    
-health_router = APIRouter()
 
 
 @health_router.get("/health")
@@ -328,9 +329,6 @@ def health(request: Request) -> dict[str, object]:
         "mode": jobs.mode,
         "demo_ready": jobs.demo_ready,
     }
-
-
-jobs_router = APIRouter()
 
 
 @jobs_router.post("/jobs")
@@ -504,10 +502,6 @@ def serialize_preview(preview: InputPreview) -> dict[str, object]:
     if preview.status == "ready":
         value["wav_url"] = f"/api/previews/{preview.preview_id}/wav"
     return value
-
-
-results_router = APIRouter()
-RANGE_PATTERN = re.compile(r"bytes=(\d*)-(\d*)")
 
 
 @results_router.get("/jobs/{job_id}/midi")

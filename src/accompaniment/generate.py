@@ -34,6 +34,7 @@ from .neural import (
     GenerationService,
     LoraGenerator,
     ScriptedGenerator,
+    _melody_key,
     _warn_if_sparse,
     load_clean_base,
     load_melody_notes,
@@ -117,6 +118,7 @@ def run_batch(config_path: str | Path) -> None:
             melody_values,
             str(midi_dir / f"melody_{melody_path.stem}.mid"),
         )
+        # base_amt is style-agnostic; run once per melody and log as style="none"
         wav_count += _run_entry(
             base_service,
             melody,
@@ -439,12 +441,6 @@ def _run_lora_adapters(
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-def _melody_key(melody: Melody) -> str:
-    return json.dumps(
-        [[n.start, n.end, n.pitch] for n in sorted(melody.notes, key=lambda n: (n.start, n.pitch))],
-        separators=(",", ":"),
-    )
 
 
 def _file_hash(path: Path) -> str:

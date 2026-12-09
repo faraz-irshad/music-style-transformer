@@ -48,13 +48,14 @@ def test_demo_api_uploads_and_returns_generation_results(tmp_path, monkeypatch):
     source_melody = codec.decode((source_demo / "melody_70e1704b.mid").read_bytes())
     payload = codec.encode(Melody(source_melody.notes))
     melody = codec.decode(payload)
-    output_name = "baroque.mid"
-    shutil.copyfile(source_demo / "baroque_70e1704b.mid", demo_dir / output_name)
     manifest = {
         _melody_key(melody.notes): {
-            "baroque": {"output_midi": output_name},
+            "baroque": {"output_midi": "baroque_70e1704b.mid"},
+            "romantic": {"output_midi": "romantic_1cfb6dfe.mid"},
         },
     }
+    shutil.copyfile(source_demo / "baroque_70e1704b.mid", demo_dir / "baroque_70e1704b.mid")
+    shutil.copyfile(source_demo / "romantic_1cfb6dfe.mid", demo_dir / "romantic_1cfb6dfe.mid")
     (demo_dir / "manifest.json").write_text(
         json.dumps(manifest), encoding="utf-8"
     )
@@ -76,34 +77,35 @@ def test_demo_api_uploads_and_returns_generation_results(tmp_path, monkeypatch):
             "demo_ready": True,
         }
 
-        submitted = client.post(
-            "/api/jobs?style=baroque",
-            content=payload,
-            headers={
-                "Content-Type": "application/octet-stream",
-                "X-Upload-Filename": "smoke.mid",
-            },
-        )
-        assert submitted.status_code == 202
-        job_id = submitted.json()["id"]
+        for style in ("baroque", "romantic"):
+            submitted = client.post(
+                f"/api/jobs?style={style}",
+                content=payload,
+                headers={
+                    "Content-Type": "application/octet-stream",
+                    "X-Upload-Filename": "smoke.mid",
+                },
+            )
+            assert submitted.status_code == 202, f"{style}: {submitted.json()}"
+            job_id = submitted.json()["id"]
 
-        deadline = time.monotonic() + 10
-        job = submitted.json()
-        while time.monotonic() < deadline:
-            response = client.get(f"/api/jobs/{job_id}")
-            assert response.status_code == 200
-            job = response.json()
-            if job["status"] in ("completed", "failed"):
-                break
-            time.sleep(0.02)
+            deadline = time.monotonic() + 10
+            job = submitted.json()
+            while time.monotonic() < deadline:
+                response = client.get(f"/api/jobs/{job_id}")
+                assert response.status_code == 200
+                job = response.json()
+                if job["status"] in ("completed", "failed"):
+                    break
+                time.sleep(0.02)
 
-        assert job["status"] == "completed", job
-        assert job["accompaniment_notes"] > 0
-        assert job["audio_status"] == "ready"
+            assert job["status"] == "completed", f"{style}: {job}"
+            assert job["accompaniment_notes"] > 0, style
+            assert job["audio_status"] == "ready", style
 
-        midi_result = client.get(job["midi_url"])
-        wav_result = client.get(job["wav_url"])
-        assert midi_result.status_code == 200
-        assert midi_result.content
-        assert wav_result.status_code == 200
-        assert wav_result.content
+            midi_result = client.get(job["midi_url"])
+            wav_result = client.get(job["wav_url"])
+            assert midi_result.status_code == 200, style
+            assert midi_result.content, style
+            assert wav_result.status_code == 200, style
+            assert wav_result.content, style

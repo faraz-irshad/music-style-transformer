@@ -32,6 +32,7 @@ ml = [
 dev = ["httpx", "pytest"]
 
 [project.scripts]
+accompaniment-data = "accompaniment.data:main"
 accompaniment-generate = "accompaniment.generate:main"
 accompaniment-train = "accompaniment.train:main"
 accompaniment-evaluate = "accompaniment.evaluate:main"

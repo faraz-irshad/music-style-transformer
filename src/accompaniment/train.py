@@ -316,7 +316,7 @@ def _train_classifier_load_window_notes(
 
 
 def augment_transpose(notes: list[Note], semitones: int) -> list[Note]:
-    return [Note(n.start, n.end, n.pitch + semitones, n.velocity) for n in notes]
+    return [Note(n.start, n.end, max(0, min(127, n.pitch + semitones)), n.velocity) for n in notes]
 
 
 def build_dataset(
@@ -457,13 +457,6 @@ def _train_classifier_main(config_path: str) -> None:
     print(f"\nFinal LR: acc={res['lr_accuracy']:.3f} F1={res['lr_macro_f1']:.3f}")
     print(f"Gate (>=0.75): {'PASSED' if report['gate_passed'] else 'FAILED — audit features'}")
     print(f"Saved to {results_dir}/")
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="config.yaml")
-    args = parser.parse_args()
-    _train_classifier_main(args.config)
 
 
 # ---------------------------------------------------------------------------
@@ -1965,6 +1958,7 @@ def train(
             token_counts.append(valid_tokens)
 
         loss_weights = token_weighted_loss_weights(token_counts)
+        current_step = step
         def attempt_update(_retry: int, scale: float) -> dict:
             optimizer.zero_grad()
             step_loss = 0.0
@@ -1981,14 +1975,14 @@ def train(
                     loss_value = float(output.loss.item())
                     if not math.isfinite(loss_value):
                         optimizer.zero_grad()
-                    _require_finite_loss(loss_value, scale, step + 1)
+                    _require_finite_loss(loss_value, scale, current_step + 1)
                     weighted_loss = output.loss * weight
                 scaler.scale(weighted_loss).backward()
                 step_loss += loss_value * weight
 
             scaler.unscale_(optimizer)
             _, nonfinite_gradients = _inspect_and_clip_gradients(
-                model.named_parameters(), torch, scale, step + 1, max_norm=1.0
+                model.named_parameters(), torch, scale, current_step + 1, max_norm=1.0
             )
             return {
                 "loss": step_loss,
@@ -1997,7 +1991,7 @@ def train(
             }
 
         step_loss, retries = _run_optimizer_update_with_retries(
-            attempt_update, scaler, optimizer, scheduler, step + 1
+            attempt_update, scaler, optimizer, scheduler, current_step + 1
         )
         step += 1
         if device == "cuda":
@@ -2072,8 +2066,9 @@ def train(
             print(f"step {step}: " + " ".join(
                 f"{k}={v:.4f}" for k, v in log_entry.items() if k != "step"
             ))
-            with open(log_path, "a") as f:
-                f.write(json.dumps(log_entry) + "\n")
+            if log_path is not None:
+                with open(log_path, "a") as f:
+                    f.write(json.dumps(log_entry) + "\n")
 
             if step % save_every == 0 or step == max_steps:
                 ckpt_dir = save_dir / f"step_{step}"
@@ -2082,7 +2077,7 @@ def train(
 
             if step == 50 and val_windows:
                 _check_skyline_dominance(
-                    model, val_windows[:4], control_offset, seq_len, device
+                    model, val_windows[:4], control_offset, device
                 )
 
     if not dry_run:
@@ -2092,7 +2087,7 @@ def train(
         print(f"Dry run complete. {step} steps done.")
 
 
-def _check_skyline_dominance(model, windows, control_offset, seq_len, device):
+def _check_skyline_dominance(model, windows, control_offset, device):
     """
     Generate a 10-second clip and check skyline dominance.
     Wrapped in try/except so a failure logs a warning and does not kill training.
@@ -2221,5 +2216,10 @@ if __name__ == "__main__":
 
 
 def main() -> None:
-    """Run the established LoRA training command."""
-    _train_lora_main()
+    """Run LoRA training or classifier training depending on --classifier flag."""
+    import sys
+    if "--classifier" in sys.argv:
+        sys.argv.remove("--classifier")
+        _train_classifier_main(sys.argv[1] if len(sys.argv) > 1 else "config.yaml")
+    else:
+        _train_lora_main()

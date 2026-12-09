@@ -374,7 +374,8 @@ def _evaluation_main(config_path: str) -> None:
                 n for n in all_notes if (n.start, n.end, n.pitch) not in mel_set
             ]
             match_below_threshold = None
-            print(f"  {stem}: melody reference missing; skyline fallback used")
+            melody_found_fraction = float("nan")
+            print(f"  {stem}: melody reference missing; skyline fallback used — skyline_dom and clash_rate will be NaN")
 
         feats = extract_all(accompaniment, melody_notes=melody, block="all")
         clf_pred_idx = clf.predict([feats])[0]
@@ -622,13 +623,6 @@ def _make_plots(df, fig_dir: Path) -> None:
         print(f"Saved {fig_dir}/clf_probs.png")
     except Exception as e:
         print(f"Plot failed: {e}")
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="config.yaml")
-    args = parser.parse_args()
-    _evaluation_main(args.config)
 
 
 def _nll_decomposed(
@@ -990,17 +984,21 @@ def _nll_main(config_path: str) -> None:
     print(f"Saved to {output_path}")
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--config", default="config.yaml")
-    args = parser.parse_args()
-    _nll_main(args.config)
-
-
 def main(argv: list[str] | None = None) -> None:
-    """Run the established generation evaluation command."""
+    """Run generation evaluation or NLL matrix computation."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.yaml")
+    parser.add_argument(
+        "--nll",
+        action="store_true",
+        help="Compute NLL matrix across base and adapter models instead of running evaluation",
+    )
     args = parser.parse_args(argv)
+    if args.nll:
+        _nll_main(args.config)
+    else:
+        _evaluation_main(args.config)
 
-    _evaluation_main(args.config)
+
+if __name__ == "__main__":
+    main()

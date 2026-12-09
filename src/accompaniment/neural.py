@@ -129,7 +129,7 @@ def _resolve_adapter_path(
     style: str,
 ) -> Path:
     """Resolve the preferred experiment adapter with legacy fallback."""
-    return _resolve_adapter_path(drive_dir, experiment_root, style)
+    return resolve_adapter_path(drive_dir, experiment_root, style)
 
 
 class AmtGenerator:
@@ -172,9 +172,6 @@ class AmtGenerator:
             if not instrument.is_drum
             for note in instrument.notes
         ]
-
-
-__all__ = ["generate_conditioned"]
 
 
 class LocalLoraGenerator:
@@ -258,7 +255,7 @@ def assert_no_lora(model: Any, label: str) -> None:
     _assert_no_lora(model, label)
 
 
-__all__ = ["constrained_sampling"]
+__all__ = ["generate_conditioned", "constrained_sampling"]
 
 
 class TokenCodec:
@@ -359,8 +356,8 @@ def write_notes_to_midi(notes: list, path: str, tempo: float = 100.0) -> None:
     tempo_us = int(60_000_000 / tempo)
     track.append(mido.MetaMessage("set_tempo", tempo=tempo_us, time=0))
     events: list[tuple[int, str, int]] = []
+    tpb = 480
     for n in notes:
-        tpb = 480
         tick_s = int(n.start * tempo / 60.0 * tpb)
         tick_e = int(n.end * tempo / 60.0 * tpb)
         p = max(0, min(127, n.pitch))
@@ -382,8 +379,6 @@ def notes_to_events(notes: list) -> list[int]:
     """
     Convert a list of Note-like objects to anticipation integer event tokens
     by writing a temp MIDI file and calling midi_to_events.
-
-    UNVERIFIED: midi_to_events exact signature and return format.
     """
     from anticipation.convert import midi_to_events
     tmp = tempfile.NamedTemporaryFile(suffix=".mid", delete=False)
@@ -411,17 +406,14 @@ def melody_notes_to_controls(melody_notes: list, control_offset: int) -> list[in
 
 # ---------------------------------------------------------------------------
 # events_to_midi return-type normalisation
-# UNVERIFIED: anticipation.convert.events_to_midi may return mido.MidiFile
-# or pretty_midi.PrettyMIDI depending on library version.
-# We normalise to pretty_midi.PrettyMIDI here.
+# anticipation.convert.events_to_midi may return mido.MidiFile or
+# pretty_midi.PrettyMIDI depending on library version; we normalise here.
 # ---------------------------------------------------------------------------
 
 def events_to_pretty_midi(events: list):
     """
     Call anticipation.convert.events_to_midi and normalise the result to
     a pretty_midi.PrettyMIDI object regardless of what the library returns.
-
-    UNVERIFIED: return type of events_to_midi.
     """
     import pretty_midi
     from anticipation.convert import events_to_midi
@@ -472,16 +464,6 @@ def save_midi_file(pm_or_mido, path: str) -> None:
 # ---------------------------------------------------------------------------
 # WAV rendering
 # ---------------------------------------------------------------------------
-
-
-
-
-
-
-
-
-
-
 
 def resolve_adapter_path(drive_dir: str | Path, experiment_root: str | Path, style: str) -> Path:
     new_path = Path(experiment_root) / f"adapter_{style}" / "final"
@@ -1067,7 +1049,12 @@ def generate_local(
     top_p: float = 0.95,
     max_events: int = 100_000,
 ) -> Path:
-    """Generate one CPU float32 arrangement with one explicitly selected adapter."""
+    """Generate one CPU float32 arrangement with one explicitly selected adapter.
+
+    Note: this function always uses float32 on CPU for compatibility. The batch
+    pipeline (generate.py / train.py) uses float16 on GPU. Results are not
+    numerically identical between the two paths.
+    """
     melody_file = Path(melody_path).expanduser().resolve()
     if not melody_file.is_file():
         raise FileNotFoundError(f"melody input does not exist: {melody_file}")

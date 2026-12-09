@@ -221,7 +221,7 @@ def harmony_features(notes: list[Note]) -> dict[str, float]:
     major_sixth = sum(1 for iv in intervals if iv == 9) / total
     minor_sixth = sum(1 for iv in intervals if iv == 8) / total
     dom7 = sum(1 for iv in intervals if iv == 10) / total
-    dim7 = sum(1 for iv in intervals if iv == 9) / total  # enharmonic with maj6
+    dim7 = sum(1 for iv in intervals if iv == 6) / total
 
     return {
         "pc_entropy": pc_entropy,
@@ -607,6 +607,22 @@ if __name__ == "__main__":
     parser.add_argument("--config", default="config.yaml")
     args = parser.parse_args()
     _filter_maestro_main(args.config)
+
+
+def main() -> None:
+    """Build MAESTRO manifest or test melodies depending on --test-melodies flag."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default="config.yaml")
+    parser.add_argument(
+        "--test-melodies",
+        action="store_true",
+        help="Build test melody MIDIs from the manifest instead of filtering MAESTRO",
+    )
+    args = parser.parse_args()
+    if args.test_melodies:
+        _build_test_melodies_main(args.config)
+    else:
+        _filter_maestro_main(args.config)
 
 
 def skyline(notes: Sequence[Note], frame_sec: float = 0.01) -> list[Note]:
